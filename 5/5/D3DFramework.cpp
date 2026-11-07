@@ -15,6 +15,8 @@
 #include "ThrowIfFaild.h"
 #include "WICTextureLoader.h"
 #include <ResourceUploadBatch.h>
+#include "TAA.h"
+#include "DLAA.h"
 
 #include "PathManager.h"
 
@@ -28,6 +30,12 @@ bool D3DFramework::Initialize()
 {
 	if (!BaseD3DApp::Initialize()) { return false; }
 	ThrowIfFailed(_cmdList->Reset(_directCmdListAlloc.Get(), nullptr));
+
+	_ngxManager = std::make_unique<NGXManager>(_d3dDevice.Get());
+	if (!_ngxManager->IsInitialized())
+	{
+		MessageBox(0, L"RegisterNGXManager Failed.", 0, 0);
+	}
 
 	LoadModel(LOCAL_PATH + "Models/Model.obj");
 	LoadModel(LOCAL_PATH + "Models/IBL_TEST.obj");
@@ -52,10 +60,36 @@ bool D3DFramework::Initialize()
 	_terrain = std::make_unique<Terrain>(_d3dDevice.Get(), _cmdQueue.Get(), _cmdList.Get(), terrainHandle, _srvDescriptorSize);
 	_lastSlot += _terrain->GetSlotCount();
 
-	_taaSrvStart = _lastSlot;
-	CD3DX12_CPU_DESCRIPTOR_HANDLE taaHandle(_srvHeap->GetCPUDescriptorHandleForHeapStart(), _taaSrvStart, _srvDescriptorSize);
-	_taa = std::make_unique<TAA>(_d3dDevice.Get(), taaHandle, _srvDescriptorSize, CLIENT_WIDTH, CLIENT_HEIGHT);
-	_lastSlot += TAA::SLOT_COUNT;
+	_velocityBuffer = std::make_unique<VelocityBuffers>(_d3dDevice.Get(), _srvHeap.Get(), _lastSlot, _srvDescriptorSize);
+	_velocityBuffer->OnResize(_d3dDevice.Get(), CLIENT_WIDTH, CLIENT_HEIGHT);
+	_lastSlot += _velocityBuffer->SrvSlotCount;
+
+	auto sampler = GetStaticSamplers();
+
+	AAInitContext ctx = {};
+	ctx.device = _d3dDevice.Get();
+	ctx.firstSlot = _lastSlot;
+	ctx.srvHeap = _srvHeap.Get();
+	ctx.srvDescSize = _srvDescriptorSize;
+	ctx.samplerCount = (UINT)sampler.size();
+	ctx.samplers = sampler.data();
+
+	AAResolution res = {};
+	res.displayW = CLIENT_WIDTH;
+	res.displayH = CLIENT_HEIGHT;
+	res.renderW = CLIENT_WIDTH;
+	res.renderH = CLIENT_HEIGHT;
+
+	_TAA = std::make_unique<TAA>(ctx);
+	_TAA->OnResize(_d3dDevice.Get(), _cmdList.Get(), res);
+	_lastSlot += _TAA->SrvSlotCount();
+
+	ctx.firstSlot = _lastSlot;
+	_DLAA = std::make_unique<DLAA>(_cmdList.Get(), _ngxManager.get(), ctx);
+	_DLAA->OnResize(_d3dDevice.Get(), _cmdList.Get(), res);
+	_lastSlot += _DLAA->SrvSlotCount();
+
+	_currentAA = _isUseDLAA ? static_cast<AntiAliasing*>(_DLAA.get()) : static_cast<AntiAliasing*>(_TAA.get());
 
 	_ppChain = std::make_unique<PostProcessChain>();
 	CreatePPS();
@@ -73,7 +107,7 @@ bool D3DFramework::Initialize()
 	BuildRootSignatureLightPass();
 	BuildRootSignatureShadowPass();
 	BuildRootSignatureTerrainPass();
-	
+
 	BuildShadersAndInputLayout();
 
 	BuildGBufferPSO();
@@ -127,6 +161,8 @@ void D3DFramework::OnResize()
 
 	if (_gBuffer.get() != nullptr) { _gBuffer->OnResize(_d3dDevice.Get(), CLIENT_WIDTH, CLIENT_HEIGHT); }
 	if (_ppChain.get() != nullptr) { _ppChain->OnResize(_d3dDevice.Get(), _srvHeap.Get(), _srvDescriptorSize, CLIENT_WIDTH, CLIENT_HEIGHT); }
+	if (_velocityBuffer.get() != nullptr) { _velocityBuffer->OnResize(_d3dDevice.Get(), CLIENT_WIDTH, CLIENT_HEIGHT); }
+	if (_currentAA != nullptr) { _currentAA->OnResize(_d3dDevice.Get(), _cmdList.Get(), { CLIENT_WIDTH, CLIENT_HEIGHT, CLIENT_WIDTH, CLIENT_HEIGHT }); }
 }
 
 void D3DFramework::Update(const GameTimer& gt)
@@ -145,6 +181,7 @@ void D3DFramework::Update(const GameTimer& gt)
 		CloseHandle(eventHandle);
 	}
 
+	AnimateObjects(gt);
 	AnimateMaterials(gt);
 	AnimateLight(gt);
 
@@ -226,20 +263,26 @@ void D3DFramework::Draw(const GameTimer& gt)
 	_gBuffer->TransitToOpaqueRenderingState(_cmdList.Get());
 	_gBuffer->ClearView(_cmdList.Get());
 
-	std::array<D3D12_CPU_DESCRIPTOR_HANDLE, 3> rtvs =
+	_velocityBuffer->TransitCurrentToWrite(_cmdList.Get());
+	_velocityBuffer->ClearCurrent(_cmdList.Get());
+
+	std::array<D3D12_CPU_DESCRIPTOR_HANDLE, 4> rtvs =
 	{
        _gBuffer->Textures[(UINT)GBufferIndex::Albedo].RTV,
        _gBuffer->Textures[(UINT)GBufferIndex::Normal].RTV,
        _gBuffer->Textures[(UINT)GBufferIndex::MatData].RTV,
+	   _velocityBuffer->CurrentRTV()
 	};
 
 	auto dsv = _gBuffer->Textures[(UINT)GBufferIndex::Depth].DSV;
-	_cmdList->OMSetRenderTargets((UINT)rtvs.size(), rtvs.data(), TRUE, &dsv);
+	_cmdList->OMSetRenderTargets((UINT)rtvs.size(), rtvs.data(), FALSE, &dsv);
 	
 	DrawRenderItems(_cmdList.Get(), _opaqueRitems);
 	DrawTerrain(_cmdList.Get());
 
 	_gBuffer->TransitToLightRenderingState(_cmdList.Get());
+	
+	_velocityBuffer->TransitCurrentToRead(_cmdList.Get());
 
 	//LIGHTING PASS
 
@@ -263,15 +306,17 @@ void D3DFramework::Draw(const GameTimer& gt)
 	CD3DX12_GPU_DESCRIPTOR_HANDLE irradianceGpu(_srvHeap->GetGPUDescriptorHandleForHeapStart(), _iblIrradianceSrvSlot, _srvDescriptorSize);
 	CD3DX12_GPU_DESCRIPTOR_HANDLE specularGpu(_srvHeap->GetGPUDescriptorHandleForHeapStart(), _iblSpecularSrvSlot, _srvDescriptorSize);
 	CD3DX12_GPU_DESCRIPTOR_HANDLE brdfGpu(_srvHeap->GetGPUDescriptorHandleForHeapStart(), _iblBrdfSrvSlot, _srvDescriptorSize);
+	CD3DX12_GPU_DESCRIPTOR_HANDLE velocityForLightGpu(_srvHeap->GetGPUDescriptorHandleForHeapStart(), _velocityBuffer->Current().srvSlot, _srvDescriptorSize);
 
-	_cmdList->SetGraphicsRootDescriptorTable(0, albedoGpu);   // t0 Albedo
-	_cmdList->SetGraphicsRootDescriptorTable(1, normalGpu);   // t1 Normal
-	_cmdList->SetGraphicsRootDescriptorTable(2, matDataGpu);  // t2 MatData
-	_cmdList->SetGraphicsRootDescriptorTable(3, depthGpu);    // t3 Depth
+	_cmdList->SetGraphicsRootDescriptorTable(0, albedoGpu);			   // t0 Albedo
+	_cmdList->SetGraphicsRootDescriptorTable(1, normalGpu);			   // t1 Normal
+	_cmdList->SetGraphicsRootDescriptorTable(2, matDataGpu);		   // t2 MatData
+	_cmdList->SetGraphicsRootDescriptorTable(3, depthGpu);			   // t3 Depth
 
-	_cmdList->SetGraphicsRootDescriptorTable(9, irradianceGpu); // t6 DefHDRI
-	_cmdList->SetGraphicsRootDescriptorTable(10, specularGpu);   // t7 SpecHDRI
-	_cmdList->SetGraphicsRootDescriptorTable(11, brdfGpu);       // t8 TableHDRI
+	_cmdList->SetGraphicsRootDescriptorTable(9, irradianceGpu);		   // t6 DefHDRI
+	_cmdList->SetGraphicsRootDescriptorTable(10, specularGpu);		   // t7 SpecHDRI
+	_cmdList->SetGraphicsRootDescriptorTable(11, brdfGpu);             // t8 TableHDRI
+	_cmdList->SetGraphicsRootDescriptorTable(12, velocityForLightGpu); // t9 Velocity
 
 	_cmdList->SetGraphicsRootShaderResourceView(4, _currFrameResource->LightSB->Resource()->GetGPUVirtualAddress());	  // t4 LightSB
 	_cmdList->SetGraphicsRootConstantBufferView(5, _currFrameResource->PassCB->Resource()->GetGPUVirtualAddress());		  // b0 PassCB
@@ -321,20 +366,33 @@ void D3DFramework::Draw(const GameTimer& gt)
 	auto toSRV = CD3DX12_RESOURCE_BARRIER::Transition(_ppChain->GetHDRBuffer(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 	_cmdList->ResourceBarrier(1, &toSRV);
 
-	//POST_PROCESS
+	// TAA PASS
+
+	AAInputs in = {};
+	in.color = { _ppChain->GetHDRBuffer(), _ppChain->GetHDRSrvSlot() };
+	in.depth = { _gBuffer->Textures[(UINT)GBufferIndex::Depth].Resource.Get(), _gBufferSrvStart + (UINT)GBufferIndex::Depth };
+	in.prevVelocity = _velocityBuffer->Previous();
+	in.velocity = _velocityBuffer->Current();
+
+	_currentAA->Resolve(_cmdList.Get(), in);
+
+	////POST_PROCESS
+
 	
 	if (!_isDebugMode)
 	{
 		auto barrierToPP = CD3DX12_RESOURCE_BARRIER::Transition(CurrentBackBuffer(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
 		_cmdList->ResourceBarrier(1, &barrierToPP);
 
-		_ppChain->ExecuteAll(_cmdList.Get(), _srvHeap.Get(), _srvDescriptorSize, CurrentBackBufferView());
+		_ppChain->ExecuteAll(_cmdList.Get(), _srvHeap.Get(), _srvDescriptorSize, _currentAA->OutputSrvSlot(), CurrentBackBufferView());
 
 		auto barrierToPresent = CD3DX12_RESOURCE_BARRIER::Transition(CurrentBackBuffer(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
 		_cmdList->ResourceBarrier(1, &barrierToPresent);
 	}
 
-	//PRESENT
+	////PRESENT
+
+	_velocityBuffer->Swap();
 
 	ThrowIfFailed(_cmdList->Close());
 	ID3D12CommandList* cmdsLists[] = { _cmdList.Get() };
@@ -452,6 +510,16 @@ void D3DFramework::OnKeyboardInput(const GameTimer& gt)
 		Sleep(200);
 	}
 
+	if (GetAsyncKeyState(VK_F5) & 0x8000)
+	{
+		_isUseDLAA = !_isUseDLAA;
+
+		_currentAA = _isUseDLAA ? static_cast<AntiAliasing*>(_DLAA.get()) : static_cast<AntiAliasing*>(_TAA.get());
+		_currentAA->ResetHistory();
+
+		Sleep(200);
+	}
+
 	for (int vk = '1'; vk <= '9'; vk++)
 	{
 		if (KeyPressed(vk))
@@ -490,6 +558,21 @@ void D3DFramework::UpdateCamera(const GameTimer& gt)
 	XMMATRIX view = XMMatrixLookToLH(pos, forward, up);
 
 	XMStoreFloat4x4(&_view, view);
+}
+
+void D3DFramework::AnimateObjects(const GameTimer& gt)
+{
+	for (const auto& r : _allRitems)
+	{
+		if (r->Geo->Name =="C:/Users/Stepan/Desktop/CG/5/Models/IBL_TEST.obj")
+		{
+			for (auto& i : r->Instances)
+			{
+				XMMATRIX rot = XMMatrixRotationY(gt.DeltaTime() * 1.0f);
+				XMStoreFloat4x4(&i.World, XMMatrixMultiply(rot, XMLoadFloat4x4(&i.World)));
+			}
+		}
+	}
 }
 
 void D3DFramework::AnimateMaterials(const GameTimer& gt)
@@ -543,16 +626,29 @@ void D3DFramework::UpdateMainPassCB(const GameTimer& gt)
 	XMMATRIX view = XMLoadFloat4x4(&_view);
 	XMMATRIX proj = XMLoadFloat4x4(&_proj);
 
-	XMMATRIX viewProj = XMMatrixMultiply(view, proj);
 	XMMATRIX invView = XMMatrixInverse(nullptr, view);
 	XMMATRIX invProj = XMMatrixInverse(nullptr, proj);
-	XMMATRIX invViewProj = XMMatrixInverse(nullptr, viewProj);
+
+	XMMATRIX viewProj = XMMatrixMultiply(view, proj);
+
+	XMMATRIX jitteredViewProj = viewProj;
+	if (_currentAA->UsesJitter())
+	{
+		XMFLOAT2 jitter = _currentAA->NextJitterPx();
+		jitteredViewProj = XMMatrixMultiply(viewProj, XMMatrixTranslation(jitter.x, jitter.y, 0.0f));
+	}
+
+	XMMATRIX invViewProj = XMMatrixInverse(nullptr, jitteredViewProj);
 
 	XMStoreFloat4x4(&_mainPassCB.View, XMMatrixTranspose(view));
 	XMStoreFloat4x4(&_mainPassCB.InvView, XMMatrixTranspose(invView));
+
 	XMStoreFloat4x4(&_mainPassCB.Proj, XMMatrixTranspose(proj));
 	XMStoreFloat4x4(&_mainPassCB.InvProj, XMMatrixTranspose(invProj));
+
+	_mainPassCB.PrevViewProj = _mainPassCB.ViewProj;
 	XMStoreFloat4x4(&_mainPassCB.ViewProj, XMMatrixTranspose(viewProj));
+	XMStoreFloat4x4(&_mainPassCB.JitteredViewProj, XMMatrixTranspose(jitteredViewProj));
 	XMStoreFloat4x4(&_mainPassCB.InvViewProj, XMMatrixTranspose(invViewProj));
 
 	_mainPassCB.EyePosW = _eyePos;
@@ -768,6 +864,7 @@ void D3DFramework::UpdateInstanceData(const GameTimer& gt)
 		{
 			InstanceData data;
 			XMStoreFloat4x4(&data.World, XMMatrixTranspose(XMLoadFloat4x4(&inst.World)));
+			XMStoreFloat4x4(&data.PrevWorld, XMMatrixTranspose(XMLoadFloat4x4(&inst.PrevWorld)));
 			XMStoreFloat4x4(&data.TexTransform, XMMatrixTranspose(XMLoadFloat4x4(&inst.TexTransform)));
 			currInstanceBuffer->CopyData(shadowOffset++, data);
 		}
@@ -804,11 +901,20 @@ void D3DFramework::UpdateInstanceData(const GameTimer& gt)
 		{
 			InstanceData data;
 			XMStoreFloat4x4(&data.World, XMMatrixTranspose(XMLoadFloat4x4(&ri->Instances[idx].World)));
+			XMStoreFloat4x4(&data.PrevWorld, XMMatrixTranspose(XMLoadFloat4x4(&ri->Instances[idx].PrevWorld)));
 			XMStoreFloat4x4(&data.TexTransform, XMMatrixTranspose(XMLoadFloat4x4(&ri->Instances[idx].TexTransform)));
 			currInstanceBuffer->CopyData(cameraOffset++, data);
 		}
 
 		_opaqueRitems.push_back(ri);
+	}
+
+	for (auto& riPtr : _allRitems)
+	{
+		for (auto& inst : riPtr->Instances)
+		{
+			inst.PrevWorld = inst.World;
+		}
 	}
 }
 
@@ -895,7 +1001,10 @@ void D3DFramework::BuildRootSignatureLightPass()
 	CD3DX12_DESCRIPTOR_RANGE brdfRange;
 	brdfRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 8);
 
-	CD3DX12_ROOT_PARAMETER slotRootParameter[12];
+	CD3DX12_DESCRIPTOR_RANGE velocityRange;
+	velocityRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 9);
+
+	CD3DX12_ROOT_PARAMETER slotRootParameter[13];
 	slotRootParameter[0].InitAsDescriptorTable(1, &albedoRange);	 // t0 Albedo
 	slotRootParameter[1].InitAsDescriptorTable(1, &normalRange);	 // t1 Normal
 	slotRootParameter[2].InitAsDescriptorTable(1, &matDataRange);	 // t2 MatData
@@ -908,10 +1017,11 @@ void D3DFramework::BuildRootSignatureLightPass()
 	slotRootParameter[9].InitAsDescriptorTable(1, &irradianceRange); // t6 DiffuseHDR
 	slotRootParameter[10].InitAsDescriptorTable(1, &specularRange);  // t7 SpecularHDR
 	slotRootParameter[11].InitAsDescriptorTable(1, &brdfRange);      // t8 Brdf
+	slotRootParameter[12].InitAsDescriptorTable(1, &velocityRange);	 // t9 velocity
 
 	auto staticSamplers = GetStaticSamplers();
 
-	CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(12, slotRootParameter, (UINT)staticSamplers.size(), staticSamplers.data(), D3D12_ROOT_SIGNATURE_FLAG_NONE);
+	CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(13, slotRootParameter, (UINT)staticSamplers.size(), staticSamplers.data(), D3D12_ROOT_SIGNATURE_FLAG_NONE);
 
 	ComPtr<ID3DBlob> serializedRootSig = nullptr;
 	ComPtr<ID3DBlob> errorBlob = nullptr;
@@ -1072,10 +1182,11 @@ void D3DFramework::BuildGBufferPSO()
 	psoDesc.SampleDesc.Count = _4xMsaaState ? 4 : 1;
 	psoDesc.SampleDesc.Quality = _4xMsaaState ? (_4xMsaaQuality - 1) : 0;
 
-	psoDesc.NumRenderTargets = 3;
+	psoDesc.NumRenderTargets = 4;
 	psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;       // Albedo
 	psoDesc.RTVFormats[1] = DXGI_FORMAT_R32G32B32A32_FLOAT;   // Normal
 	psoDesc.RTVFormats[2] = DXGI_FORMAT_R8G8B8A8_UNORM;       // MatData
+	psoDesc.RTVFormats[3] = DXGI_FORMAT_R16G16_FLOAT;         // Velocity 
 
 	psoDesc.DSVFormat = _depthStencilFormat;
 
@@ -1186,10 +1297,11 @@ void D3DFramework::BuildTerrainPassPSO()
 	psoDesc.SampleDesc.Count = _4xMsaaState ? 4 : 1;
 	psoDesc.SampleDesc.Quality = _4xMsaaState ? (_4xMsaaQuality - 1) : 0;
 
-	psoDesc.NumRenderTargets = 3;
+	psoDesc.NumRenderTargets = 4;
 	psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;       // Albedo
 	psoDesc.RTVFormats[1] = DXGI_FORMAT_R32G32B32A32_FLOAT;   // Normal
 	psoDesc.RTVFormats[2] = DXGI_FORMAT_R8G8B8A8_UNORM;       // MatData
+	psoDesc.RTVFormats[3] = DXGI_FORMAT_R16G16_FLOAT;         // Velocity 
 
 	psoDesc.DSVFormat = _depthStencilFormat;
 
@@ -1559,6 +1671,7 @@ void D3DFramework::BuildRenderItems()
 
 			InstanceData inst;
 			inst.World = obj->World;
+			inst.PrevWorld = inst.World;
 			XMStoreFloat4x4(&inst.TexTransform, XMMatrixIdentity());
 
 			ritemsMap[key]->Instances.push_back(inst);

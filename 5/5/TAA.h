@@ -1,85 +1,103 @@
 #ifndef TAA_HPP
 #define TAA_HPP
 
-#include <vector>
+#include "AntiAliasing.h"
 
-#include <Windows.h>
+#include <string>
+
 #include <wrl/client.h>
-
+#include <memory>
+#include <vector>
+#include <dxgiformat.h>
+#include <DirectXMath.h>
 #include <d3d12.h>
 #include <d3dx12.h>
-#include <DirectXMath.h>
 
-using namespace Microsoft::WRL;
 using namespace DirectX;
+using namespace Microsoft::WRL;
 
-struct TAATexture
-{
-    ComPtr<ID3D12Resource> Resource = nullptr;
-
-    D3D12_CPU_DESCRIPTOR_HANDLE RTV = {};
-    D3D12_CPU_DESCRIPTOR_HANDLE SRV = {};
-};
-
-class TAA
+class TAA final : public AntiAliasing
 {
 public:
-    static constexpr DXGI_FORMAT VELOCITY_FORMAT = DXGI_FORMAT_R16G16_FLOAT;
-    static constexpr DXGI_FORMAT HISTORY_FORMAT = DXGI_FORMAT_R16G16B16A16_FLOAT;
+	TAA(const AAInitContext& ctx);
 
-    static constexpr UINT JITTER_PHASES = 8;
+	TAA(const TAA& rhs) = delete;
+	TAA& operator=(const TAA& rhs) = delete;
 
-    static constexpr UINT VELOCITY_COUNT = 2;
-    static constexpr UINT HISTORY_COUNT = 2;
+	const char* Name() const override { return "TAA"; }
+	virtual bool  UsesJitter()   const { return true; }
+	virtual bool  UsesVelocity() const { return true; }
+	UINT SrvSlotCount() const override { return 2; }
 
-    static constexpr UINT SLOT_COUNT = VELOCITY_COUNT + HISTORY_COUNT;
+	UINT OutputSrvSlot() const override { return GetCurrentSlot(); }
 
-    TAA(ID3D12Device* device, CD3DX12_CPU_DESCRIPTOR_HANDLE srvHandle, UINT srvDescriptorSize, int width, int height);
+	void OnResize(ID3D12Device* device, ID3D12GraphicsCommandList* cmdList, const AAResolution& res) override;
 
-    void OnResize(ID3D12Device* device, int width, int height);
-
-    void TransitVelocityToWrite(ID3D12GraphicsCommandList* cmdList);
-    void TransitVelocityToRead(ID3D12GraphicsCommandList* cmdList);
-    void ClearVelocity(ID3D12GraphicsCommandList* cmdList);
-
-    void TransitHistoryToWrite(ID3D12GraphicsCommandList* cmdList);
-    void TransitHistoryToRead(ID3D12GraphicsCommandList* cmdList);
-
-    UINT CurrVelocityIndex() const { return _cur; }
-    UINT PrevVelocityIndex() const { return _cur ^ 1; }
-
-    UINT HistoryIndex(UINT framesAgo) const { return VELOCITY_COUNT + (_head + HISTORY_COUNT - framesAgo % HISTORY_COUNT) % HISTORY_COUNT; }
-
-    bool IsHistoryValid(UINT framesAgo = 1) const { return framesAgo >= 1 && framesAgo < HISTORY_COUNT && framesAgo <= _resolvedFrames; }
-
-    void GenerateJitter();
-    XMFLOAT2 Jitter() const { return _jitter; }
-    XMFLOAT4X4 GetJitteredProj(const XMFLOAT4X4& notJitteredProj) const;
-
-    void Swap();
-
-    std::vector<TAATexture> Textures;
-
-    ComPtr<ID3D12DescriptorHeap> RTVHeap;
+	void Resolve(ID3D12GraphicsCommandList* cmdList, const AAInputs& in) override;
 
 private:
-    void CreateTextures(ID3D12Device* device);
-    void CreateRTVandSRV(ID3D12Device* device);
+	UINT GetPreviousSlot() const { return _firstSlot + 1 - _currentIndex; }
+	UINT GetCurrentSlot() const { return _firstSlot + _currentIndex; }
 
-    static float Halton(UINT index, UINT base);
+private:
+	void CreateRootsignature(const AAInitContext& ctx);
+	void CreatePSO(const AAInitContext& ctx);
 
-    CD3DX12_CPU_DESCRIPTOR_HANDLE _srvHandle;
-    UINT _srvDescriptorSize = 0;
+	void CreateResources(ID3D12Device* device);
+	void CreateSRVAndRTV(ID3D12Device* device);
 
-    UINT _width = 0;
-    UINT _height = 0;
+public:
+	virtual XMFLOAT2 NextJitterPx() override
+	{
+		XMFLOAT2 jitter = Generate();
+		_frameCount = (_frameCount + 1) % JITTER_COUNT;
 
-    UINT _cur = 0;
-    UINT _head = 0;
-    UINT _resolvedFrames = 0;
+		return jitter;
+	}
 
-    UINT _samplerIndex = 0;
-    XMFLOAT2 _jitter = { 0.0f, 0.0f };
+private:
+	float Halton(UINT index, UINT base)
+	{
+		float f = 1.0f;
+		float result = 0.0f;
+
+		while (index > 0)
+		{
+			f /= (float)base;
+			result += f * (float)(index % base);
+			index = (UINT)(floorf((float)index / base));
+		}
+
+		return result;
+	}
+
+	XMFLOAT2 Generate() 
+	{ 
+		UINT i = _frameCount + 1;
+		return XMFLOAT2(2 * (Halton(i, 2) - 0.5f) / (float)_width,
+						2 * (Halton(i, 3) - 0.5f) / (float)_height);
+	}
+
+private:
+	ComPtr<ID3D12Resource> _colorBuffer[2];
+	UINT _currentIndex = 0;
+
+	ComPtr<ID3D12DescriptorHeap> _taaRTVHeap;
+	D3D12_CPU_DESCRIPTOR_HANDLE _colorRTVs[2];
+	UINT _rtvDescriptorSize = 0;
+
+	ID3D12DescriptorHeap* _srvHeap;
+	UINT _firstSlot;
+	UINT _srvDescSize;
+
+	ComPtr<ID3D12RootSignature> _rootSignature;
+	ComPtr<ID3D12PipelineState> _pso;
+
+private:
+	UINT _width;
+	UINT _height;
+
+	UINT _frameCount = 0;
 };
 
 #endif // !TAA_HPP

@@ -31,13 +31,18 @@
 #include "ShadowMap.h"
 #include "PostProcess.h"
 #include "Terrain.h"
-#include "TAA.h"
+#include "VelocityBuffers.h"
+#include "AntiAliasing.h"
+#include "NGXManager.h"
+
+class TAA; 
+class DLAA;
 
 using namespace Microsoft::WRL;
 using namespace DirectX;
 
 constexpr int NUM_FRAME_RECOURCES = 3;
-constexpr int MAX_DEBUG_LAYER_COUNT = 8;
+constexpr int MAX_DEBUG_LAYER_COUNT = 9;
 
 struct RenderItem
 {
@@ -231,6 +236,7 @@ private:
     
     void CreatePPS();
 
+    void AnimateObjects(const GameTimer& gt);
     void AnimateMaterials(const GameTimer& gt);
     void AnimateLight(const GameTimer& gt);
     void UpdateMaterialCBs(const GameTimer& gt);
@@ -308,8 +314,13 @@ private:
     std::unique_ptr<GBuffer> _gBuffer;
     std::unique_ptr<ShadowMap> _shadowMap;
     std::unique_ptr<Terrain> _terrain;
-    std::unique_ptr<TAA> _taa;
+    std::unique_ptr<VelocityBuffers> _velocityBuffer;
     std::unique_ptr<PostProcessChain> _ppChain;
+    std::unique_ptr<NGXManager> _ngxManager;
+
+    AntiAliasing* _currentAA;
+    std::unique_ptr<TAA> _TAA;
+    std::unique_ptr<DLAA> _DLAA;
 
     UINT _lastSlot = 0;
     UINT _gBufferSrvStart = 0;
@@ -351,6 +362,7 @@ private:
     bool _isDebugMode = false;
     bool _isTerrainDegub = false;
     bool _isUseBeckmann = false;
+    bool _isUseDLAA = false;
 
     bool _prevKeys[256] = {};
 
