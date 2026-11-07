@@ -52,6 +52,11 @@ bool D3DFramework::Initialize()
 	_terrain = std::make_unique<Terrain>(_d3dDevice.Get(), _cmdQueue.Get(), _cmdList.Get(), terrainHandle, _srvDescriptorSize);
 	_lastSlot += _terrain->GetSlotCount();
 
+	_taaSrvStart = _lastSlot;
+	CD3DX12_CPU_DESCRIPTOR_HANDLE taaHandle(_srvHeap->GetCPUDescriptorHandleForHeapStart(), _taaSrvStart, _srvDescriptorSize);
+	_taa = std::make_unique<TAA>(_d3dDevice.Get(), taaHandle, _srvDescriptorSize, CLIENT_WIDTH, CLIENT_HEIGHT);
+	_lastSlot += TAA::SLOT_COUNT;
+
 	_ppChain = std::make_unique<PostProcessChain>();
 	CreatePPS();
 
@@ -142,6 +147,8 @@ void D3DFramework::Update(const GameTimer& gt)
 
 	AnimateMaterials(gt);
 	AnimateLight(gt);
+
+	UpdateTaa(gt);
 
 	UpdateMaterialCBs(gt);
 	UpdateMainPassCB(gt);
@@ -737,6 +744,11 @@ void D3DFramework::UpdateTerrainCB(const GameTimer& gt)
 	}
 }
 
+void D3DFramework::UpdateTaa(const GameTimer& gt)
+{
+	_taa->GenerateJitter();
+}
+
 void D3DFramework::UpdateInstanceData(const GameTimer& gt)
 {
 	_opaqueRitems.clear();
@@ -1271,6 +1283,7 @@ void D3DFramework::CreatePPS()
 	toneDesc.OutputFormat = _backBufferFormat;
 	toneDesc.Width = CLIENT_WIDTH;
 	toneDesc.Height = CLIENT_HEIGHT;
+	toneDesc.ExtraInputSrvSlots = { _taaSrvStart + _taa->HistoryIndex(0) };
 
 	_ppChain->ReservePass(_d3dDevice.Get(), toneDesc, _srvHeap.Get(), _lastSlot, _srvDescriptorSize);
 

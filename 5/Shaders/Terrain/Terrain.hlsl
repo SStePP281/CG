@@ -22,7 +22,7 @@ cbuffer cbPass : register(b0)
     float4x4 gInvProj;
     float4x4 gViewProj;
     float4x4 gInvViewProj;
-    
+
     float3 gEyePosW;
     float cbPerObjectPad1;
     
@@ -96,7 +96,7 @@ struct GBufferOutput
 {
     float4 Albedo : SV_Target0;
     float4 Normal : SV_Target1;
-    float4 MatData : SV_Target2; // R=metallic, G=roughness, B=AO
+    float4 MatData : SV_Target2;
 };
 
 VertexOut VS(VertexIn vin)
@@ -124,6 +124,8 @@ VertexOut VS(VertexIn vin)
     vout.PosH = mul(float4(vout.PosW, 1), gViewProj);
     vout.TexC = uv;
     vout.Lod = gLodLevel;
+    
+    vout.PosH = mul(float4(vout.PosW, 1), gViewProj);
     
     return vout;
 }
@@ -167,7 +169,7 @@ GBufferOutput PS(VertexOut pin)
     res.Albedo = float4(albedo, 1);
     res.Normal = float4(N, 1);
     res.MatData = float4(0, 0.9, 1, 1);
-
+    
     if (TerrainDebug == 1)
     {
         uint lod = min((uint) pin.Lod, 5u);

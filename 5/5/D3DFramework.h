@@ -31,6 +31,7 @@
 #include "ShadowMap.h"
 #include "PostProcess.h"
 #include "Terrain.h"
+#include "TAA.h"
 
 using namespace Microsoft::WRL;
 using namespace DirectX;
@@ -237,6 +238,7 @@ private:
     void UpdateLightSB(const GameTimer& gt);
     void UpdateShadowCB(const GameTimer& gt);
     void UpdateTerrainCB(const GameTimer& gt);
+    void UpdateTaa(const GameTimer& gt);
     void UpdateInstanceData(const GameTimer& gt);
 
     void BuildRootSignatureGBuffer();
@@ -306,6 +308,7 @@ private:
     std::unique_ptr<GBuffer> _gBuffer;
     std::unique_ptr<ShadowMap> _shadowMap;
     std::unique_ptr<Terrain> _terrain;
+    std::unique_ptr<TAA> _taa;
     std::unique_ptr<PostProcessChain> _ppChain;
 
     UINT _lastSlot = 0;
@@ -313,6 +316,7 @@ private:
     UINT _lightSbSrvSlot = 0;
     UINT _shadowSrvStart = 0;
     UINT _terrainSrvStart = 0;
+    UINT _taaSrvStart = 0;
 
     UINT _iblIrradianceSrvSlot = 0;
     UINT _iblSpecularSrvSlot = 0;

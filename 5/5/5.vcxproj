@@ -134,6 +134,7 @@
     <ClCompile Include="FrameResource.cpp" />
     <ClCompile Include="GameTimer.cpp" />
     <ClCompile Include="GBuffer.cpp" />
+    <ClCompile Include="TAA.cpp" />
     <ClCompile Include="ModelParse.cpp" />
     <ClCompile Include="LunaDDSTextureLoader.cpp" />
     <ClCompile Include="MathHelper.cpp" />
@@ -152,6 +153,7 @@
     <ClInclude Include="FrameResource.h" />
     <ClInclude Include="GameTimer.h" />
     <ClInclude Include="GBuffer.h" />
+    <ClInclude Include="TAA.h" />
     <ClInclude Include="ModelParse.h" />
     <ClInclude Include="LunaDDSTextureLoader.h" />
     <ClInclude Include="MathHelper.h" />
@@ -162,6 +164,53 @@
     <ClInclude Include="Terrain.h" />
     <ClInclude Include="UploadBuffer.h" />
     <ClInclude Include="ThrowIfFaild.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Shaders\GBuffer.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\GBufferCommon.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\GBufferDS.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\GBufferHS.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\LightingUtil.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\LightPass.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\PostProcess\CellShader.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\PostProcess\Outline.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\PostProcess\PPSUtil.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\PostProcess\TextureOverlay.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\PostProcess\ToneMapping.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\Shadow.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\Terrain\Terrain.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\Terrain\TerrainBrush.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\Terrain\TerrainPick.hlsl">
+      <FileType>Document</FileType>
+    </None>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
