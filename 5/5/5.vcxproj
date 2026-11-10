@@ -125,6 +125,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir)..\..\DLSS\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
@@ -134,7 +135,8 @@
       <AdditionalDependencies>d3d12.lib;dxgi.lib;dxguid.lib;d3dcompiler.lib;nvsdk_ngx_d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /Y /D "$(ProjectDir)..\..\DLSS\lib\Windows_x86_64\dev\nvngx_dlss.dll" "$(OutDir)"</Command>
+      <Command>xcopy /Y /D "$(ProjectDir)..\..\DLSS\lib\Windows_x86_64\dev\nvngx_dlss.dll" "$(OutDir)"
+for %%d in (Shaders Models Textures HDRI Terrain) do xcopy /Y /D /E /I /Q "$(SolutionDir)%%d" "$(OutDir)%%d"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -145,7 +147,6 @@
     <ClCompile Include="FrameResource.cpp" />
     <ClCompile Include="GameTimer.cpp" />
     <ClCompile Include="GBuffer.cpp" />
-    <ClCompile Include="TAA.cpp" />
     <ClCompile Include="ModelParse.cpp" />
     <ClCompile Include="LunaDDSTextureLoader.cpp" />
     <ClCompile Include="MathHelper.cpp" />
@@ -165,7 +166,6 @@
     <ClInclude Include="BaseD3DApp.h" />
     <ClInclude Include="DLAA.h" />
     <ClInclude Include="NGXManager.h" />
-    <ClInclude Include="TAA.h" />
     <ClInclude Include="D3DFramework.h" />
     <ClInclude Include="D3DUtil.h" />
     <ClInclude Include="FrameResource.h" />
@@ -230,53 +230,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Shaders\TAA.hlsl">
-      <FileType>Document</FileType>
-    </None>
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="..\Shaders\GBuffer.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\GBufferCommon.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\GBufferDS.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\GBufferHS.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\LightingUtil.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\LightPass.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\PostProcess\CellShader.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\PostProcess\Outline.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\PostProcess\PPSUtil.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\PostProcess\TextureOverlay.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\PostProcess\ToneMapping.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\Shadow.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\Terrain\Terrain.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\Terrain\TerrainBrush.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\Terrain\TerrainPick.hlsl">
       <FileType>Document</FileType>
     </None>
   </ItemGroup>

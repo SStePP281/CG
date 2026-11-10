@@ -244,7 +244,6 @@ private:
     void UpdateLightSB(const GameTimer& gt);
     void UpdateShadowCB(const GameTimer& gt);
     void UpdateTerrainCB(const GameTimer& gt);
-    void UpdateTaa(const GameTimer& gt);
     void UpdateInstanceData(const GameTimer& gt);
 
     void BuildRootSignatureGBuffer();
@@ -327,7 +326,6 @@ private:
     UINT _lightSbSrvSlot = 0;
     UINT _shadowSrvStart = 0;
     UINT _terrainSrvStart = 0;
-    UINT _taaSrvStart = 0;
 
     UINT _iblIrradianceSrvSlot = 0;
     UINT _iblSpecularSrvSlot = 0;

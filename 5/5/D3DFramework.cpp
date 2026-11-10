@@ -39,8 +39,8 @@ bool D3DFramework::Initialize()
 
 	LoadModel(LOCAL_PATH + "Models/Model.obj");
 	LoadModel(LOCAL_PATH + "Models/IBL_TEST.obj");
-	//LoadModel("C:/Users/Stepan/Desktop/CG/5/Models/A_LOT_OF_POLYGONS.obj");
-	//LoadModel("C:/Users/HUAWEI/Desktop/CG/5/Models/DispTest.obj");
+	//LoadModel(LOCAL_PATH + "Models/A_LOT_OF_POLYGONS.obj");
+	//LoadModel(LOCAL_PATH + "Models/DispTest.obj");
 
 	CreateLight();
 
@@ -184,8 +184,6 @@ void D3DFramework::Update(const GameTimer& gt)
 	AnimateObjects(gt);
 	AnimateMaterials(gt);
 	AnimateLight(gt);
-
-	UpdateTaa(gt);
 
 	UpdateMaterialCBs(gt);
 	UpdateMainPassCB(gt);
@@ -564,7 +562,7 @@ void D3DFramework::AnimateObjects(const GameTimer& gt)
 {
 	for (const auto& r : _allRitems)
 	{
-		if (r->Geo->Name =="C:/Users/Stepan/Desktop/CG/5/Models/IBL_TEST.obj")
+		if (r->Geo->Name == LOCAL_PATH + "Models/IBL_TEST.obj")
 		{
 			for (auto& i : r->Instances)
 			{
@@ -838,11 +836,6 @@ void D3DFramework::UpdateTerrainCB(const GameTimer& gt)
 		auto terraingCB = _currFrameResource->TerrainCB.get();
 		terraingCB->CopyData(i++, terrain);
 	}
-}
-
-void D3DFramework::UpdateTaa(const GameTimer& gt)
-{
-	_taa->GenerateJitter();
 }
 
 void D3DFramework::UpdateInstanceData(const GameTimer& gt)
@@ -1395,7 +1388,6 @@ void D3DFramework::CreatePPS()
 	toneDesc.OutputFormat = _backBufferFormat;
 	toneDesc.Width = CLIENT_WIDTH;
 	toneDesc.Height = CLIENT_HEIGHT;
-	toneDesc.ExtraInputSrvSlots = { _taaSrvStart + _taa->HistoryIndex(0) };
 
 	_ppChain->ReservePass(_d3dDevice.Get(), toneDesc, _srvHeap.Get(), _lastSlot, _srvDescriptorSize);
 
@@ -1565,7 +1557,7 @@ void D3DFramework::CreateSceneObjects()
 
 	for (auto& model : _models)
 	{
-		if (model.second->Mesh->Name == LOCAL_PATH + "Models / A_LOT_OF_POLYGONS.obj")
+		if (model.second->Mesh->Name == LOCAL_PATH + "Models/A_LOT_OF_POLYGONS.obj")
 		{
 			XMINT3 gridInstanceCount = XMINT3(10, 10, 10);
 			float spacing = 1.0f;

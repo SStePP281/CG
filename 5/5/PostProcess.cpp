@@ -1,4 +1,5 @@
 #include "PostProcess.h"
+#include "PathManager.h"
 
 // PASS
 
@@ -189,7 +190,7 @@ void PostProcessPass::BuildRootSignature(ID3D12Device* device, ID3D12DescriptorH
 
 void PostProcessPass::BuildPSO(ID3D12Device* device)
 {
-	std::wstring wpath(Desc.ShaderPath.begin(), Desc.ShaderPath.end());
+	std::wstring wpath = PathManager::Utf8ToWide(Desc.ShaderPath);
 	std::wstring wvs(Desc.VS.begin(), Desc.VS.end());
 	std::wstring wps(Desc.PS.begin(), Desc.PS.end());
 

@@ -140,9 +140,7 @@ VertexOut VS(VertexIn vin)
     vout.PrevPosH = mul(float4(vout.PosW, 1), gPrevViewProj);
     vout.TexC = uv;
     vout.Lod = gLodLevel;
-    
-    vout.PosH = mul(float4(vout.PosW, 1), gViewProj);
-    
+
     return vout;
 }
 
