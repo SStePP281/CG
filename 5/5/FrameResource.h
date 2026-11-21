@@ -11,10 +11,13 @@
 #include "UploadBuffer.h"
 #include "MathHelper.h"
 #include "D3DUtil.h"
-#include "ModelStruct.h"
-#include "Terrain.h"
+#include "ShaderTypes.h"
+#include "TerrainData.h"
+#include "TerrainRenderer.h"
 
-using namespace Microsoft::WRL;
+using namespace DirectX;
+
+using Microsoft::WRL::ComPtr;
 
 struct PassConstants
 {
@@ -40,10 +43,10 @@ struct PassConstants
     float TotalTime = 0.0f;
     float DeltaTime = 0.0f;
 
-    int DebugMode = 0;
-    int DebugViewIndex = 0;
     int DebugUseBeckmann = 0;
     int TerrainDebug = 0;
+    int ViewMode = 0;
+    int Pad = 0;
 };
 
 struct TessellationConstant
@@ -92,13 +95,13 @@ struct ShadowConstant
 struct TerrainConstant
 {
     XMFLOAT2 TileOrigin = { 0.0f, 0.0f };
-    float TileSize = TERRAIN_TILE_WORLD_SIZE;
-    float HeightScale = TERRAIN_HEIGHT_SCALE;
+    float TileSize = 0.0f;
+    float HeightScale = 0.0f;
 
-    XMFLOAT2 WorldSize = { TERRAIN_WORLD_SIZE, TERRAIN_WORLD_SIZE };
-    XMFLOAT2 WorldOffset = { TERRAIN_WORLD_OFFSET, TERRAIN_WORLD_OFFSET };
+    XMFLOAT2 WorldSize = { 0.0f, 0.0f };
+    XMFLOAT2 WorldOffset = { 0.0f, 0.0f };
 
-    float HeightOffset = TERRAIN_HEIGHT_OFFSET;
+    float HeightOffset = 0.0f;
     float MorphStart = 0.0f;
     float MorphEnd = 1.0f;
     float TileCells = (float)TERRAIN_TILE_CELLS;
@@ -106,11 +109,7 @@ struct TerrainConstant
     int LodLevel = 0;
     int MaskCount = 0;
     int LayerCount = 0;
-    float BrushRadius = 0.0f;
-
-    float BrushMode = 0.0f;
-    float BrushStrength = 0.0f;
-    XMFLOAT2 Pad2 = { 0.0f, 0.0f };
+    int Pad = 0;
 
     XMFLOAT4 LayerTile[TERRAIN_MAX_LAYERS / 4] = {};
 };
@@ -124,12 +123,11 @@ public:
     FrameResource& operator=(const FrameResource& rhs) = delete;
     ~FrameResource() {}
 
-    ComPtr<ID3D12CommandAllocator> CmdListAlloc;
-
     std::unique_ptr<UploadBuffer<PassConstants>> PassCB = nullptr;
     std::unique_ptr<UploadBuffer<MaterialConstants>> MaterialCB = nullptr;
     std::unique_ptr<UploadBuffer<LightConstants>> LightSB = nullptr;
     std::unique_ptr<UploadBuffer<LightInfoConstants>> LightInfoCB = nullptr;
+    std::unique_ptr<UploadBuffer<AtmosphereConstant>> AtmosphereCB = nullptr;
 
     std::unique_ptr<UploadBuffer<TessellationConstant>> TessellationCB = nullptr;
     std::unique_ptr<UploadBuffer<DisplacementConstant>> DisplacementCB = nullptr;
@@ -138,8 +136,6 @@ public:
 
     std::unique_ptr<UploadBuffer<ShadowConstant>> ShadowCB = nullptr;
     std::unique_ptr<UploadBuffer<TerrainConstant>> TerrainCB = nullptr;
-
-    UINT64 Fence = 0;
 };
 
 #endif // !FRAME_RESOURCE_HPP

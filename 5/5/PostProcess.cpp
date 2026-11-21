@@ -1,23 +1,28 @@
 #include "PostProcess.h"
-#include "PathManager.h"
+#include "GBuffer.h"
 
 // PASS
 
-PostProcessPass::PostProcessPass(ID3D12Device* device, const PassDesc& desc, ID3D12DescriptorHeap* srvHeap, UINT& lastSlot, UINT srvDescSize)
+PostProcessPass::PostProcessPass(GraphicsDevice& device, const PassDesc& desc)
 {
 	Desc = desc;
 
-	CreateResources(device, srvHeap, lastSlot, srvDescSize);
+	OutputSRV = device.Srv().Allocate(1);
+	OutputRTV = device.Rtv().Allocate(1);
+
+	CreateResources(device.Device());
 }
 
-void PostProcessPass::Build(ID3D12Device* device, ID3D12DescriptorHeap* srvHeap, UINT srvDescSize)
+void PostProcessPass::Build(ID3D12Device* device)
 {
-	BuildRootSignature(device, srvHeap, srvDescSize);
+	BuildRootSignature(device);
 	BuildPSO(device);
 }
 
-void PostProcessPass::Execute(ID3D12GraphicsCommandList* cmdList, ID3D12DescriptorHeap* srvHeap, UINT srvDescSize, D3D12_CPU_DESCRIPTOR_HANDLE rtv)
+void PostProcessPass::Execute(ID3D12GraphicsCommandList* cmdList, DescriptorRange input, D3D12_CPU_DESCRIPTOR_HANDLE rtv)
 {
+	assert(input.Valid());
+
 	float clearColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	cmdList->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
 	cmdList->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
@@ -25,21 +30,16 @@ void PostProcessPass::Execute(ID3D12GraphicsCommandList* cmdList, ID3D12Descript
 	cmdList->SetPipelineState(PSO.Get());
 	cmdList->SetGraphicsRootSignature(RootSignature.Get());
 
-	if (!Desc.InputSrvSlots.empty())
-	{
-		CD3DX12_GPU_DESCRIPTOR_HANDLE handle(srvHeap->GetGPUDescriptorHandleForHeapStart(), Desc.InputSrvSlots[0], srvDescSize);
-		cmdList->SetGraphicsRootDescriptorTable(0, handle);
-	}
+	cmdList->SetGraphicsRootDescriptorTable(0, input.Gpu());
 
-	for (int j = 0; j < (int)Desc.ExtraInputSrvSlots.size(); j++)
+	for (int j = 0; j < (int)Desc.ExtraInputSrv.size(); j++)
 	{
-		CD3DX12_GPU_DESCRIPTOR_HANDLE extraHandle(srvHeap->GetGPUDescriptorHandleForHeapStart(), Desc.ExtraInputSrvSlots[j], srvDescSize);
-		cmdList->SetGraphicsRootDescriptorTable(1 + j, extraHandle);
+		cmdList->SetGraphicsRootDescriptorTable(1 + j, Desc.ExtraInputSrv[j].Gpu());
 	}
 
 	if (Desc.HasConstantBuffer && _constantBuffer)
 	{
-		int cbSlot = 1 + (int)Desc.ExtraInputSrvSlots.size();
+		int cbSlot = 1 + (int)Desc.ExtraInputSrv.size();
 		cmdList->SetGraphicsRootConstantBufferView(cbSlot, _constantBuffer->GetGPUVirtualAddress());
 	}
 
@@ -49,62 +49,46 @@ void PostProcessPass::Execute(ID3D12GraphicsCommandList* cmdList, ID3D12Descript
 	cmdList->DrawInstanced(3, 1, 0, 0);
 }
 
-void PostProcessPass::OnResize(ID3D12Device* device, ID3D12DescriptorHeap* srvHeap, UINT srvDescSize, int width, int height)
+void PostProcessPass::OnResize(GraphicsDevice& device, Resolution res)
 {
-	Desc.Width = width;
-	Desc.Height = height;
+	ID3D12Device* d = device.Device();
 
-	OutputBuffer.Reset();
-	CreateOutputBuffer(device);
+	Desc.Res = res;
+
+	device.Release().Push(std::move(OutputBuffer));
+	OutputSRV = device.ReallocateSrv(OutputSRV);
+	CreateOutputBuffer(device.Device());
 
 	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc = {};
 	rtvDesc.Format = Desc.OutputFormat;
 	rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
-	device->CreateRenderTargetView(OutputBuffer.Get(), &rtvDesc, OutputRTV);
-
-	CD3DX12_CPU_DESCRIPTOR_HANDLE cpuHandle(srvHeap->GetCPUDescriptorHandleForHeapStart(), OutputSrvSlot, srvDescSize);
-	CD3DX12_GPU_DESCRIPTOR_HANDLE gpuHandle(srvHeap->GetGPUDescriptorHandleForHeapStart(), OutputSrvSlot, srvDescSize);
+	d->CreateRenderTargetView(OutputBuffer.Get(), &rtvDesc, OutputRTV.Cpu());
 
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
 	srvDesc.Format = Desc.OutputFormat;
 	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 	srvDesc.Texture2D.MipLevels = 1;
-	device->CreateShaderResourceView(OutputBuffer.Get(), &srvDesc, cpuHandle);
-
-	OutputSRV = gpuHandle;
+	d->CreateShaderResourceView(OutputBuffer.Get(), &srvDesc, OutputSRV.Cpu());
 }
 
-void PostProcessPass::CreateResources(ID3D12Device* device, ID3D12DescriptorHeap* srvHeap, UINT& lastSlot, UINT srvDescSize)
+void PostProcessPass::CreateResources(ID3D12Device* device)
 {
-	// RTV heap
-	D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = {};
-	rtvHeapDesc.NumDescriptors = 1;
-	rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-	ThrowIfFailed(device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&RTVHeap)));
-
 	CreateOutputBuffer(device);
 
 	// RTV
-	OutputRTV = RTVHeap->GetCPUDescriptorHandleForHeapStart();
 	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc = {};
 	rtvDesc.Format = Desc.OutputFormat;
 	rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
-	device->CreateRenderTargetView(OutputBuffer.Get(), &rtvDesc, OutputRTV);
+	device->CreateRenderTargetView(OutputBuffer.Get(), &rtvDesc, OutputRTV.Cpu());
 
-	// SRV Ч регистрируемс€ в общей куче
-	OutputSrvSlot = lastSlot++;
-	CD3DX12_CPU_DESCRIPTOR_HANDLE cpuHandle(srvHeap->GetCPUDescriptorHandleForHeapStart(), OutputSrvSlot, srvDescSize);
-	CD3DX12_GPU_DESCRIPTOR_HANDLE gpuHandle(srvHeap->GetGPUDescriptorHandleForHeapStart(), OutputSrvSlot, srvDescSize);
-
+	// SRV
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
 	srvDesc.Format = Desc.OutputFormat;
 	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 	srvDesc.Texture2D.MipLevels = 1;
-	device->CreateShaderResourceView(OutputBuffer.Get(), &srvDesc, cpuHandle);
-
-	OutputSRV = gpuHandle;
+	device->CreateShaderResourceView(OutputBuffer.Get(), &srvDesc, OutputSRV.Cpu());
 
 	if (Desc.HasConstantBuffer && Desc.ConstantBufferSize > 0)
 	{
@@ -131,8 +115,8 @@ void PostProcessPass::CreateOutputBuffer(ID3D12Device* device)
 {
 	D3D12_RESOURCE_DESC desc = {};
 	desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-	desc.Width = Desc.Width;
-	desc.Height = Desc.Height;
+	desc.Width = Desc.Res.Width;
+	desc.Height = Desc.Res.Height;
 	desc.DepthOrArraySize = 1;
 	desc.MipLevels = 1;
 	desc.Format = Desc.OutputFormat;
@@ -148,9 +132,9 @@ void PostProcessPass::CreateOutputBuffer(ID3D12Device* device)
 	ThrowIfFailed(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clear, IID_PPV_ARGS(&OutputBuffer)));
 }
 
-void PostProcessPass::BuildRootSignature(ID3D12Device* device, ID3D12DescriptorHeap* srvHeap, UINT srvDescSize)
+void PostProcessPass::BuildRootSignature(ID3D12Device* device)
 {
-	int totalTextures = 1 + (int)Desc.ExtraInputSrvSlots.size();
+	int totalTextures = 1 + (int)Desc.ExtraInputSrv.size();
 
 	std::vector<CD3DX12_DESCRIPTOR_RANGE> ranges(totalTextures);
 	std::vector<CD3DX12_ROOT_PARAMETER> params;
@@ -214,7 +198,7 @@ void PostProcessPass::BuildPSO(ID3D12Device* device)
 	psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
 	psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
 	psoDesc.DepthStencilState = dsDesc;
-	psoDesc.DSVFormat = Desc.UseDepth ? DXGI_FORMAT_D24_UNORM_S8_UINT : DXGI_FORMAT_UNKNOWN;
+	psoDesc.DSVFormat = Desc.UseDepth ? GBuffer::DEPTH_DSV_FORMAT : DXGI_FORMAT_UNKNOWN;
 
 	psoDesc.SampleMask = UINT_MAX;
 	psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
@@ -236,33 +220,25 @@ void PostProcessPass::BuildPSO(ID3D12Device* device)
 
 // CHAIN
 
-void PostProcessChain::InitHDRBuffer(ID3D12Device* device, ID3D12DescriptorHeap* srvHeap, UINT& lastSlot, UINT srvDescSize, int width, int height)
+void PostProcessChain::InitHDRBuffer(GraphicsDevice& device, Resolution res)
 {
-	D3D12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(HDR_FORMAT, width, height, 1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET);
+	D3D12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(HDR_FORMAT, res.Width, res.Height, 1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET);
 
 	D3D12_CLEAR_VALUE clear = {};
 	clear.Format = HDR_FORMAT;
 	clear.Color[3] = 1.0f;
 
 	CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_DEFAULT);
-	ThrowIfFailed(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clear, IID_PPV_ARGS(&_hdrBuffer)));
+	ThrowIfFailed(device.Device()->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clear, IID_PPV_ARGS(&_hdrBuffer)));
 
-	D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = {};
-	rtvHeapDesc.NumDescriptors = 1;
-	rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-	rtvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-	ThrowIfFailed(device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&_hdrRTVHeap)));
+	_hdrSrv = device.Srv().Allocate(1);
+	_hdrRtv = device.Rtv().Allocate(1);
 
 	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc = {};
 	rtvDesc.Format = HDR_FORMAT;
 	rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
 
-	_hdrRTV = _hdrRTVHeap->GetCPUDescriptorHandleForHeapStart();
-	device->CreateRenderTargetView(_hdrBuffer.Get(), &rtvDesc, _hdrRTV);
-
-	_hdrSrvSlot = lastSlot++;
-
-	CD3DX12_CPU_DESCRIPTOR_HANDLE cpuHandle(srvHeap->GetCPUDescriptorHandleForHeapStart(), _hdrSrvSlot, srvDescSize);
+	device.Device()->CreateRenderTargetView(_hdrBuffer.Get(), &rtvDesc, _hdrRtv.Cpu());
 
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
 	srvDesc.Format = HDR_FORMAT;
@@ -270,10 +246,10 @@ void PostProcessChain::InitHDRBuffer(ID3D12Device* device, ID3D12DescriptorHeap*
 	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 	srvDesc.Texture2D.MipLevels = 1;
 
-	device->CreateShaderResourceView(_hdrBuffer.Get(), &srvDesc, cpuHandle);
+	device.Device()->CreateShaderResourceView(_hdrBuffer.Get(), &srvDesc, _hdrSrv.Cpu());
 }
 
-UINT PostProcessChain::ReservePass(ID3D12Device* device, const PassDesc& desc, ID3D12DescriptorHeap* srvHeap, UINT& lastSlot, UINT srvDescSize)
+DescriptorRange PostProcessChain::ReservePass(GraphicsDevice& device, const PassDesc& desc)
 {
 	if (desc.Stage == PostProcessStage::Tonemapping)
 	{
@@ -286,18 +262,19 @@ UINT PostProcessChain::ReservePass(ID3D12Device* device, const PassDesc& desc, I
 		}
 	}
 
-	_passes.push_back(std::make_unique<PostProcessPass>(device, desc, srvHeap, lastSlot, srvDescSize));
-	UINT slot = _passes.back()->OutputSrvSlot;
+	_passes.push_back(std::make_unique<PostProcessPass>(device, desc));
+
+	DescriptorRange out = _passes.back()->OutputSRV;
 	Sort();
 
-	return slot;
+	return out;
 }
 
-void PostProcessChain::CommitAll(ID3D12Device* device, ID3D12DescriptorHeap* srvHeap, UINT srvDescSize)
+void PostProcessChain::CommitAll(ID3D12Device* device)
 {
 	for (auto& pass : _passes)
 	{
-		pass->Build(device, srvHeap, srvDescSize);
+		pass->Build(device);
 	}
 }
 
@@ -311,74 +288,68 @@ PostProcessPass* PostProcessChain::GetPass(const std::string& name)
 	return nullptr;
 }
 
-void PostProcessChain::ExecuteAll(ID3D12GraphicsCommandList* cmdList, ID3D12DescriptorHeap* srvHeap, UINT srvDescSize, UINT firstInputSlot, D3D12_CPU_DESCRIPTOR_HANDLE backBufferRTV)
+void PostProcessChain::ExecuteAll(ID3D12GraphicsCommandList* cmdList, DescriptorRange firstInput, DescriptorRange backBufferRTV)
 {
 	if (_passes.empty()) { return; }
 
 	for (int i = 0; i < (int)_passes.size(); i++)
 	{
-		UINT inputSlot = (i == 0) ? firstInputSlot : _passes[i - 1]->OutputSrvSlot;
-		_passes[i]->Desc.InputSrvSlots = { inputSlot };
+		DescriptorRange input = (i == 0) ? firstInput : _passes[i - 1]->OutputSRV;
 
 		bool isLast = (i == (int)_passes.size() - 1);
-		D3D12_CPU_DESCRIPTOR_HANDLE rtv = isLast ? backBufferRTV : _passes[i]->OutputRTV;
+		DescriptorRange rtv = isLast ? backBufferRTV : _passes[i]->OutputRTV;
 
 		if (!isLast)
 		{
 			auto toRT = CD3DX12_RESOURCE_BARRIER::Transition(_passes[i]->OutputBuffer.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
 			cmdList->ResourceBarrier(1, &toRT);
 
-			_passes[i]->Execute(cmdList, srvHeap, srvDescSize, rtv);
+			_passes[i]->Execute(cmdList, input, rtv.Cpu());
 
 			auto toSRV = CD3DX12_RESOURCE_BARRIER::Transition(_passes[i]->OutputBuffer.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 			cmdList->ResourceBarrier(1, &toSRV);
 		}
 		else
 		{
-			_passes[i]->Execute(cmdList, srvHeap, srvDescSize, rtv);
+			_passes[i]->Execute(cmdList, input, rtv.Cpu());
 		}
 	}
 }
 
-void PostProcessChain::OnResize(ID3D12Device* device, ID3D12DescriptorHeap* srvHeap, UINT srvDescSize, int width, int height)
+void PostProcessChain::OnResize(GraphicsDevice& device, Resolution render, Resolution display)
 {
 	if (_hdrBuffer)
 	{
-		_hdrBuffer.Reset();
-		_hdrRTVHeap.Reset();
+		ID3D12Device* d = device.Device();
 
-		D3D12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(HDR_FORMAT, width, height, 1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET);
+		device.Release().Push(std::move(_hdrBuffer));
+		_hdrSrv = device.ReallocateSrv(_hdrSrv);
+
+		D3D12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(HDR_FORMAT, render.Width, render.Height, 1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET);
 
 		D3D12_CLEAR_VALUE clear = {};
 		clear.Format = HDR_FORMAT;
 		clear.Color[3] = 1.0f;
 
 		CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_DEFAULT);
-		ThrowIfFailed(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clear, IID_PPV_ARGS(&_hdrBuffer)));
-
-		D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = {};
-		rtvHeapDesc.NumDescriptors = 1;
-		rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-		ThrowIfFailed(device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&_hdrRTVHeap)));
+		ThrowIfFailed(d->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clear, IID_PPV_ARGS(&_hdrBuffer)));
 
 		D3D12_RENDER_TARGET_VIEW_DESC rtvDesc = {};
 		rtvDesc.Format = HDR_FORMAT;
 		rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
-		_hdrRTV = _hdrRTVHeap->GetCPUDescriptorHandleForHeapStart();
-		device->CreateRenderTargetView(_hdrBuffer.Get(), &rtvDesc, _hdrRTV);
+		d->CreateRenderTargetView(_hdrBuffer.Get(), &rtvDesc, _hdrRtv.Cpu());
 
-		CD3DX12_CPU_DESCRIPTOR_HANDLE cpuHandle(srvHeap->GetCPUDescriptorHandleForHeapStart(), _hdrSrvSlot, srvDescSize);
 		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
 		srvDesc.Format = HDR_FORMAT;
 		srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 		srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 		srvDesc.Texture2D.MipLevels = 1;
-		device->CreateShaderResourceView(_hdrBuffer.Get(), &srvDesc, cpuHandle);
+		d->CreateShaderResourceView(_hdrBuffer.Get(), &srvDesc, _hdrSrv.Cpu());
 	}
 
 	for (auto& pass : _passes)
 	{
-		pass->OnResize(device, srvHeap, srvDescSize, width, height);
+		pass->OnResize(device, display);
 	}
 }
 

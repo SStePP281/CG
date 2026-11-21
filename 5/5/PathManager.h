@@ -1,57 +1,49 @@
 #ifndef PATH_MANAGER_HPP
 #define PATH_MANAGER_HPP
 
-#include <iostream>
-#include <filesystem>
+#include <windows.h>
+#include <algorithm>
 #include <string>
-#include <Windows.h>
 
 namespace PathManager
 {
-	// Ищем корень ресурсов (папка, в которой лежит Shaders/), поднимаясь вверх от папки exe.
-	// Работает и при запуске из x64/Debug в репозитории, и из собранной папки билда, куда скопированы ресурсы.
-	inline std::filesystem::path FindRoot()
+	inline std::wstring FindDataRoot()
 	{
 		wchar_t buffer[MAX_PATH] = {};
 		GetModuleFileNameW(nullptr, buffer, MAX_PATH);
 
-		const std::filesystem::path exeDir = std::filesystem::path(buffer).parent_path();
+		std::wstring dir = buffer;
+		std::replace(dir.begin(), dir.end(), L'\\', L'/');
+		dir = dir.substr(0, dir.find_last_of(L'/'));
 
-		for (std::filesystem::path dir = exeDir; !dir.empty(); dir = dir.parent_path())
+		for (int i = 0; i < 6; i++)
 		{
-			std::error_code ec;
-			if (std::filesystem::is_directory(dir / L"Shaders", ec)) { return dir; }
+			DWORD attr = GetFileAttributesW((dir + L"/Shaders").c_str());
+			if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+			{
+				return dir + L"/";
+			}
 
-			if (dir == dir.parent_path()) { break; }
+			size_t slash = dir.find_last_of(L'/');
+			if (slash == std::wstring::npos) { break; }
+			dir = dir.substr(0, slash);
 		}
 
-		return exeDir;
+		MessageBoxW(nullptr, L"Data folder (Shaders, Models, Textures...) not found next to the exe.", L"Missing data", MB_ICONERROR);
+		ExitProcess(1);
 	}
 
-	inline const std::filesystem::path& Root()
+	inline std::string ToUtf8(const std::wstring& w)
 	{
-		static const std::filesystem::path root = FindRoot();
-		return root;
-	}
-
-	inline std::wstring RootW() { return Root().generic_wstring() + L"/"; }
-
-	// UTF-8, т.к. assimp и PostProcess ожидают UTF-8 строки
-	inline std::string RootA() { return Root().generic_u8string() + "/"; }
-
-	inline std::wstring Utf8ToWide(const std::string& s)
-	{
-		if (s.empty()) { return {}; }
-
-		int size = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
-		std::wstring out(size, L'\0');
-		MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), out.data(), size);
-		return out;
+		int size = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+		std::string s(size, '\0');
+		WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), s.data(), size, nullptr, nullptr);
+		return s;
 	}
 }
 
-const std::string LOCAL_PATH = PathManager::RootA();
-const std::wstring LOCAL_PATH_W = PathManager::RootW();
+inline const std::wstring LOCAL_PATH_W = PathManager::FindDataRoot();
+inline const std::string LOCAL_PATH = PathManager::ToUtf8(LOCAL_PATH_W);
 
 const std::string POST_PROCESS_FOLDER = "PostProcess/";
 const std::wstring POST_PROCESS_FOLDER_W = L"PostProcess/";

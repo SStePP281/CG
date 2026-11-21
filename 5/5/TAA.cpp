@@ -4,30 +4,27 @@
 #include "PathManager.h"
 
 TAA::TAA(const AAInitContext& ctx)
-    : _srvHeap(ctx.srvHeap), _firstSlot(ctx.firstSlot), _srvDescSize(ctx.srvDescSize)
 {
-    _rtvDescriptorSize = ctx.device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-
-    D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = {};
-    rtvHeapDesc.NumDescriptors = 2;
-    rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-    rtvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-    ThrowIfFailed(ctx.device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&_taaRTVHeap)));
+    _srvRange = ctx.device.Srv().Allocate(2);
+    _rtvRange = ctx.device.Rtv().Allocate(2);
 
     CreateRootsignature(ctx);
     CreatePSO(ctx);
 }
 
-void TAA::OnResize(ID3D12Device* device, ID3D12GraphicsCommandList* cmdList, const AAResolution& res)
+void TAA::OnResize(GraphicsDevice& device, AASettings& aaSettings, const Resolution& display)
 {
     _currentIndex = 0;
     _frameCount = 0;
 
-    _width = res.renderW;
-    _height = res.renderH;
+    _width = display.Width;
+    _height = display.Height;
 
-    CreateResources(device);
-    CreateSRVAndRTV(device);
+    for (auto& b : _colorBuffer) { device.Release().Push(std::move(b)); }
+    _srvRange = device.ReallocateSrv(_srvRange);
+
+    CreateResources(device.Device());
+    CreateSRVAndRTV(device.Device());
 }
 
 void TAA::Resolve(ID3D12GraphicsCommandList* cmdList, const AAInputs& in)
@@ -44,19 +41,14 @@ void TAA::Resolve(ID3D12GraphicsCommandList* cmdList, const AAInputs& in)
     cmdList->SetPipelineState(_pso.Get());
     cmdList->SetGraphicsRootSignature(_rootSignature.Get());
 
-    cmdList->OMSetRenderTargets(1, &_colorRTVs[_currentIndex], FALSE, nullptr);
+    auto rtv = _rtvRange.Cpu(_currentIndex);
+    cmdList->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
 
-    CD3DX12_GPU_DESCRIPTOR_HANDLE prevColorGpu(_srvHeap->GetGPUDescriptorHandleForHeapStart(), GetPreviousSlot(), _srvDescSize);
-    CD3DX12_GPU_DESCRIPTOR_HANDLE curColorGpu(_srvHeap->GetGPUDescriptorHandleForHeapStart(), in.color.srvSlot, _srvDescSize);
-    CD3DX12_GPU_DESCRIPTOR_HANDLE prevVelocityGpu(_srvHeap->GetGPUDescriptorHandleForHeapStart(), in.prevVelocity.srvSlot, _srvDescSize);
-    CD3DX12_GPU_DESCRIPTOR_HANDLE curVelocityGpu(_srvHeap->GetGPUDescriptorHandleForHeapStart(), in.velocity.srvSlot, _srvDescSize);
-    CD3DX12_GPU_DESCRIPTOR_HANDLE depthGpu(_srvHeap->GetGPUDescriptorHandleForHeapStart(), in.depth.srvSlot, _srvDescSize);
-
-    cmdList->SetGraphicsRootDescriptorTable(0, prevColorGpu);	   // t0 
-    cmdList->SetGraphicsRootDescriptorTable(1, curColorGpu);	   // t1 
-    cmdList->SetGraphicsRootDescriptorTable(2, prevVelocityGpu);   // t2 
-    cmdList->SetGraphicsRootDescriptorTable(3, curVelocityGpu);	   // t3 
-    cmdList->SetGraphicsRootDescriptorTable(4, depthGpu);	       // t4
+    cmdList->SetGraphicsRootDescriptorTable(0, _srvRange.Gpu(1 - _currentIndex));   // t0
+    cmdList->SetGraphicsRootDescriptorTable(1, in.color.srv.Gpu());	                // t1 
+    cmdList->SetGraphicsRootDescriptorTable(2, in.prevVelocity.srv.Gpu());          // t2 
+    cmdList->SetGraphicsRootDescriptorTable(3, in.velocity.srv.Gpu());	            // t3 
+    cmdList->SetGraphicsRootDescriptorTable(4, in.depth.srv.Gpu());	                // t4
 
     D3D12_RECT fullRect = { 0, 0, (LONG)_width, (LONG)_height};
     cmdList->RSSetScissorRects(1, &fullRect);
@@ -104,7 +96,7 @@ void TAA::CreateRootsignature(const AAInitContext& ctx)
 
     ThrowIfFailed(hr);
 
-    ThrowIfFailed(ctx.device->CreateRootSignature(0,
+    ThrowIfFailed(ctx.device.Device()->CreateRootSignature(0,
         serializedRootSig->GetBufferPointer(),
         serializedRootSig->GetBufferSize(),
         IID_PPV_ARGS(&_rootSignature)
@@ -152,7 +144,7 @@ void TAA::CreatePSO(const AAInitContext& ctx)
 
     psoDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
 
-    ThrowIfFailed(ctx.device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&_pso)));
+    ThrowIfFailed(ctx.device.Device()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&_pso)));
 }
 
 void TAA::CreateResources(ID3D12Device* device)
@@ -172,8 +164,6 @@ void TAA::CreateResources(ID3D12Device* device)
 
 void TAA::CreateSRVAndRTV(ID3D12Device* device)
 {
-    CD3DX12_CPU_DESCRIPTOR_HANDLE srv = CD3DX12_CPU_DESCRIPTOR_HANDLE(_srvHeap->GetCPUDescriptorHandleForHeapStart(), _firstSlot, _srvDescSize);
-
     const D3D12_RESOURCE_DESC colorDesc = _colorBuffer[0].Get()->GetDesc();
 
     {
@@ -187,22 +177,18 @@ void TAA::CreateSRVAndRTV(ID3D12Device* device)
             srvDesc.Texture2D.MipLevels = colorDesc.MipLevels;
             srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
 
-            device->CreateShaderResourceView(_colorBuffer[i].Get(), &srvDesc, srv);
-            srv.Offset(1, _srvDescSize);
+            device->CreateShaderResourceView(_colorBuffer[i].Get(), &srvDesc, _srvRange.Cpu(i));
         }
     }
 
     {
-        CD3DX12_CPU_DESCRIPTOR_HANDLE rtvStart(_taaRTVHeap->GetCPUDescriptorHandleForHeapStart());
-
         D3D12_RENDER_TARGET_VIEW_DESC colorRTVDesc = {};
         colorRTVDesc.Format = colorDesc.Format;
         colorRTVDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
 
         for (int i = 0; i < 2; i++)
         {
-            _colorRTVs[i] = CD3DX12_CPU_DESCRIPTOR_HANDLE(rtvStart, i, _rtvDescriptorSize);
-            device->CreateRenderTargetView(_colorBuffer[i].Get(), &colorRTVDesc, _colorRTVs[i]);
+            device->CreateRenderTargetView(_colorBuffer[i].Get(), &colorRTVDesc, _rtvRange.Cpu(i));
         }
     }
 }

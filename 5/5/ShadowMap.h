@@ -8,35 +8,42 @@
 #include <d3dx12.h>
 #include <dxgiformat.h>
 #include <DirectXMath.h>
+#include <functional>
+#include "RenderSettings.h"
+#include "GraphicsDevice.h"
 
-using namespace Microsoft::WRL;
+using Microsoft::WRL::ComPtr;
 using namespace DirectX;
-
-constexpr int SHADOW_MAP_TEXTURE_DEFAULT_SIZE = 1024;
-constexpr int CASCADES_COUNT = 3;
 
 class ShadowMap
 {
 public:
-    ShadowMap(ID3D12Device* device, CD3DX12_CPU_DESCRIPTOR_HANDLE srvHandle, UINT srvDescriptorSize);
+    static constexpr UINT CASCADE_COUNT = 3;
+
+    static constexpr DXGI_FORMAT DEPTH_RESOURCE_FORMAT = DXGI_FORMAT_R24G8_TYPELESS;
+    static constexpr DXGI_FORMAT DEPTH_DSV_FORMAT = DXGI_FORMAT_D24_UNORM_S8_UINT;
+    static constexpr DXGI_FORMAT DEPTH_SRV_FORMAT = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+
+    ShadowMap(GraphicsDevice& device, ShadowSettings& settings);
+
+    void OnResize(GraphicsDevice& device, ShadowSettings& settings);
+
+    void Render(ID3D12GraphicsCommandList* cmdList, const std::function<void(UINT cascade)>& drawCascade);
+
+    ComPtr<ID3D12Resource> Resource;
+    DescriptorRange SrvRange;
+    DescriptorRange DsvRange;
+
+private:
+    void CreateTexture(ID3D12Device* device, ShadowSettings& _settings);
+    void CreateSRVAndDSV(ID3D12Device* device);
 
     void TransitToOpaqueRenderingState(ID3D12GraphicsCommandList* cmdList);
     void TransitToLightRenderingState(ID3D12GraphicsCommandList* cmdList);
 
     void ClearView(ID3D12GraphicsCommandList* cmdList);
 
-    ComPtr<ID3D12Resource> Resource;
-    D3D12_CPU_DESCRIPTOR_HANDLE SRV = {};
-    D3D12_CPU_DESCRIPTOR_HANDLE DSVs[CASCADES_COUNT] = {};
-
-    ComPtr<ID3D12DescriptorHeap> DSVHeap;
-
-private:
-    void CreateTexture(ID3D12Device* device);
-    void CreateSRVAndDSV(ID3D12Device* device);
-
-    CD3DX12_CPU_DESCRIPTOR_HANDLE _srvHandle;
-    UINT _srvDescriptorSize = 0;
+    UINT _textureSize = 0;
 };
 
 #endif // !SHADOW_MAP_HPP

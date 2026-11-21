@@ -6,27 +6,29 @@
 
 #include <wrl/client.h>
 
-using namespace Microsoft::WRL;
+using Microsoft::WRL::ComPtr;
 using namespace DirectX;
 
 class DLAA final : public AntiAliasing
 {
 public:
-    DLAA(ID3D12GraphicsCommandList* cmdList, NGXManager* ngxManager, const AAInitContext& context);
+    DLAA(NGXManager* ngxManager, const AAInitContext& context);
     ~DLAA() override;
 
-    const char* Name() const override { return "DLAA"; }
+    AASettings::AAMode GetMode() const override { return AASettings::AAMode::DLAA; }
+
     bool UsesJitter() const override { return true; }
     bool UsesVelocity() const override { return true; }
-    UINT SrvSlotCount() const override { return 1; }
 
-    void OnResize(ID3D12Device* device, ID3D12GraphicsCommandList* cmdList, const AAResolution& res) override;
+    virtual Resolution ComputeRenderResolution(AASettings& aaSettings, const Resolution& display) const override;
+
+    void OnResize(GraphicsDevice& device, AASettings& aaSettings, const Resolution& display) override;
     void Resolve(ID3D12GraphicsCommandList* cmdList, const AAInputs& in) override;
 
-    UINT OutputSrvSlot() const override { return _firstSlot; }
+    DescriptorRange OutputSrv() const override { return _srvRange; }
 
 private:
-    void InitializeFeature(ID3D12GraphicsCommandList* cmdList, const AAResolution& res);
+    void InitializeFeature(ID3D12GraphicsCommandList* cmdList);
 
 public:
     void ResetHistory() override { _resetHistory = true; }
@@ -37,8 +39,8 @@ public:
         _lastJitter = XMFLOAT2(Halton(i, 2) - 0.5f, Halton(i, 3) - 0.5f);
         _frameCount = (_frameCount + 1) % JITTER_COUNT;
 
-        return XMFLOAT2(2.0f * _lastJitter.x / (float)_width,
-                       -2.0f * _lastJitter.y / (float)_height);
+        return XMFLOAT2(2.0f * _lastJitter.x / (float)_render.Width,
+                       -2.0f * _lastJitter.y / (float)_render.Height);
     }
 
 private:
@@ -66,8 +68,9 @@ private:
     NVSDK_NGX_Handle* _featureHandle = nullptr;
 
 private:
-    UINT _width;
-    UINT _height;
+    Resolution _render;
+    Resolution _display;
+    NVSDK_NGX_PerfQuality_Value _quality = NVSDK_NGX_PerfQuality_Value_DLAA;
 
     UINT _frameCount = 0;
     bool _resetHistory = true;
@@ -77,16 +80,26 @@ private:
 private:
     ComPtr<ID3D12Resource> _output;
 
-    ComPtr<ID3D12DescriptorHeap> _rtvHeap;
-    D3D12_CPU_DESCRIPTOR_HANDLE _rtv;
-    UINT _rtvDescriptorSize = 0;
-
-    ID3D12DescriptorHeap* _srvHeap;
-    UINT _firstSlot;
-    UINT _srvDescSize;
+    DescriptorRange _srvRange;
 
 private:
     XMFLOAT2 _lastJitter = { 0.0f, 0.0f };
+
+private:
+    bool _needCreateFeature = false;
+
+    static NVSDK_NGX_PerfQuality_Value ToNGXQuality(AASettings::UpscalePreset p)
+    {
+        switch (p)
+        {
+        case AASettings::UpscalePreset::Quality:          return NVSDK_NGX_PerfQuality_Value_MaxQuality;
+        case AASettings::UpscalePreset::Balanced:         return NVSDK_NGX_PerfQuality_Value_Balanced;
+        case AASettings::UpscalePreset::Performance:      return NVSDK_NGX_PerfQuality_Value_MaxPerf;
+        case AASettings::UpscalePreset::UltraPerformance: return NVSDK_NGX_PerfQuality_Value_UltraPerformance;
+        case AASettings::UpscalePreset::DLAA:
+        default:                              return NVSDK_NGX_PerfQuality_Value_DLAA;
+        }
+    }
 };
 
 #endif // !DLAA_HPP

@@ -6,56 +6,58 @@
 #include <dxgi.h>
 
 #include <vector>
+#include <memory>
 
 #include "imgui.h"
 #include "backends/imgui_impl_dx12.h"
+#include "GraphicsDevice.h"
+#include "IPanel.h"
 
 #include "GUIPanelManager.h"
 
 class RenderGUI
 {
 public:
-    RenderGUI() = default;
+    RenderGUI(HWND hwnd, GraphicsDevice& device, UINT frameCount);
     ~RenderGUI() { Shutdown(); }
 
     RenderGUI(const RenderGUI&) = delete;
     RenderGUI& operator=(const RenderGUI&) = delete;
 
-    bool Initialize(HWND hwnd, ID3D12Device* device, ID3D12CommandQueue* commandQueue, ID3D12DescriptorHeap* srvHeap, DXGI_FORMAT rtvFormat, UINT frameCount, UINT firstSlot, UINT srvDescSize);
+    template<class T, class... Args>
+    T& AddPanel(Args&&... args)
+    {
+        auto panel = std::make_unique<T>(std::forward<Args>(args)...);
+        T& ref = *panel;
+        _panels.push_back(std::move(panel));
+        return ref;
+    }
 
-    void Draw(ID3D12GraphicsCommandList* commandList);
-    
+    void NewFrame();
+    void Render(ID3D12GraphicsCommandList* commandList);
+    bool HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     void Shutdown();
 
-    bool HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
-    UINT GetSlotCount() const { return DESCRIPTOR_COUNT; }
+    bool Visible = true;
 
 private:
-    bool Allocate(D3D12_CPU_DESCRIPTOR_HANDLE& cpuHandle, D3D12_GPU_DESCRIPTOR_HANDLE& gpuHandle);
-
-    void Free(D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle);
+    void DrawMenuBar();
+    void DrawPanels();
 
     static void AllocateDescriptor(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE* cpuHandle, D3D12_GPU_DESCRIPTOR_HANDLE* gpuHandle);
-
     static void FreeDescriptor(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle, D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle);
 
 private:
-    std::unique_ptr<GUIPanelManager> _manager;
-
-    ID3D12DescriptorHeap* _srvHeap = nullptr;
-    UINT _firstSlot = 0;
-    UINT _srvDescSize = 0;
-
-    std::vector<UINT> _freeSlots;
-
     bool _initialized = false;
     bool _contextCreated = false;
     bool _win32Initialized = false;
     bool _dx12Initialized = false;
 
-private:
-    static constexpr UINT DESCRIPTOR_COUNT = 1;
+    GraphicsDevice& _device;
+    DescriptorAllocator& _srvAlloc;
+    std::vector<DescriptorRange> _imguiSrvs;
+
+    std::vector<std::unique_ptr<IPanel>> _panels;
 };
 
 #endif // !RENDER_GUI_HPP

@@ -14,7 +14,7 @@
 #include <d3dx12.h>
 
 using namespace DirectX;
-using namespace Microsoft::WRL;
+using Microsoft::WRL::ComPtr;
 
 class TAA final : public AntiAliasing
 {
@@ -24,20 +24,16 @@ public:
 	TAA(const TAA& rhs) = delete;
 	TAA& operator=(const TAA& rhs) = delete;
 
-	const char* Name() const override { return "TAA"; }
+	AASettings::AAMode GetMode() const override { return AASettings::AAMode::TAA; }
+
 	virtual bool  UsesJitter()   const { return true; }
 	virtual bool  UsesVelocity() const { return true; }
-	UINT SrvSlotCount() const override { return 2; }
 
-	UINT OutputSrvSlot() const override { return GetCurrentSlot(); }
+	DescriptorRange OutputSrv() const override { return _srvRange.Sub(_currentIndex); }
 
-	void OnResize(ID3D12Device* device, ID3D12GraphicsCommandList* cmdList, const AAResolution& res) override;
+	void OnResize(GraphicsDevice& device, AASettings& aaSettings, const Resolution& display) override;
 
 	void Resolve(ID3D12GraphicsCommandList* cmdList, const AAInputs& in) override;
-
-private:
-	UINT GetPreviousSlot() const { return _firstSlot + 1 - _currentIndex; }
-	UINT GetCurrentSlot() const { return _firstSlot + _currentIndex; }
 
 private:
 	void CreateRootsignature(const AAInitContext& ctx);
@@ -82,13 +78,8 @@ private:
 	ComPtr<ID3D12Resource> _colorBuffer[2];
 	UINT _currentIndex = 0;
 
-	ComPtr<ID3D12DescriptorHeap> _taaRTVHeap;
-	D3D12_CPU_DESCRIPTOR_HANDLE _colorRTVs[2];
-	UINT _rtvDescriptorSize = 0;
-
-	ID3D12DescriptorHeap* _srvHeap;
-	UINT _firstSlot;
-	UINT _srvDescSize;
+	DescriptorRange _srvRange;
+	DescriptorRange _rtvRange;
 
 	ComPtr<ID3D12RootSignature> _rootSignature;
 	ComPtr<ID3D12PipelineState> _pso;

@@ -2,46 +2,14 @@ Texture2D gHeightMap : register(t0);
 Texture2DArray gColorMaps : register(t1);
 Texture2DArray gMaskMaps : register(t2);
 
-struct Hit
-{
-    float3 PosW;
-    uint Valid;
-    float2 MapUV;
-    float2 Pad;
-};
-StructuredBuffer<Hit> gHit : register(t3);
-
 SamplerState gsamLinearClamp : register(s3);
 SamplerState gsamAnisotropicWrap : register(s4);
 
-cbuffer cbPass : register(b0)
-{
-    float4x4 gView;
-    float4x4 gInvView;
-    
-    float4x4 gProj;
-    float4x4 gInvProj;
-    
-    float4x4 gViewProj;
-    float4x4 gJitteredViewProj;
-    float4x4 gInvViewProj;
-    float4x4 gPrevViewProj;
-    
-    float3 gEyePosW;
-    float cbPerObjectPad1;
-    
-    float2 gRenderTargetSize;
-    float2 gInvRenderTargetSize;
-    
-    float gNearZ;
-    float gFarZ;
-    float gTotalTime;
-    float gDeltaTime;
+#include "../Common.hlsli"
 
-    int DebugMode;
-    int DebugViewIndex;
-    int DebugUseBeckmann;
-    int TerrainDebug;
+cbuffer cbShadow : register(b1)
+{
+    float4x4 gLightViewProj;
 };
 
 cbuffer cbTerrain : register(b4)
@@ -61,11 +29,7 @@ cbuffer cbTerrain : register(b4)
     int gLodLevel;
     int gMaskCount;
     int gLayerCount;
-    float gBrushRadius;
-
-    float gBrushMode;
-    float gBrushStrength;
-    float2 gPad2;
+    int gPad;
     
     float4 gLayerTile[4];
 };
@@ -113,12 +77,8 @@ float2 CalcVelocity(float4 currPosH, float4 prevPosH)
     return (prev - curr) * float2(0.5f, -0.5f);
 }
 
-VertexOut VS(VertexIn vin)
+float3 TerrainPosW(float2 gridPos, out float2 uv)
 {
-    VertexOut vout;
-    
-    float2 gridPos = vin.PosL.xz;
-    
     float2 xz0 = gTileOrigin + gridPos * gTileSize;
     float2 uv0 = xz0 / gWorldSize;
     float h0 = gHeightMap.SampleLevel(gsamLinearClamp, uv0, 0).r * gHeightScale + gHeightOffset;
@@ -131,10 +91,18 @@ VertexOut VS(VertexIn vin)
     float2 gridMorphed = gridPos - fracPart * morphK;
     
     float2 localXZ = gTileOrigin + gridMorphed * gTileSize;
-    float2 uv = localXZ / gWorldSize;
+    uv = localXZ / gWorldSize;
     float h = gHeightMap.SampleLevel(gsamLinearClamp, uv, 0).r * gHeightScale + gHeightOffset;
+    
+    return float3(localXZ.x + gWorldOffset.x, h, localXZ.y + gWorldOffset.y);
+}
 
-    vout.PosW = float3(localXZ.x + gWorldOffset.x, h, localXZ.y + gWorldOffset.y);
+VertexOut VS(VertexIn vin)
+{
+    VertexOut vout;
+
+    float2 uv;
+    vout.PosW = TerrainPosW(vin.PosL.xz, uv);
     vout.PosH = mul(float4(vout.PosW, 1), gJitteredViewProj);
     vout.CurrPosH = mul(float4(vout.PosW, 1), gViewProj);
     vout.PrevPosH = mul(float4(vout.PosW, 1), gPrevViewProj);
@@ -142,6 +110,13 @@ VertexOut VS(VertexIn vin)
     vout.Lod = gLodLevel;
 
     return vout;
+}
+
+float4 VS_Shadow(VertexIn vin) : SV_POSITION
+{
+    float2 uv;
+    float3 posW = TerrainPosW(vin.PosL.xz, uv);
+    return mul(float4(posW, 1.0f), gLightViewProj);
 }
 
 GBufferOutput PS(VertexOut pin)
@@ -188,21 +163,6 @@ GBufferOutput PS(VertexOut pin)
     {
         uint lod = min((uint) pin.Lod, 5u);
         res.Albedo.rgb = lerp(res.Albedo.rgb, LOD_COLORS[lod], 0.6f);
-    }
-
-    if (gBrushRadius > 0.0f)
-    {
-        Hit hit = gHit[0];
-        if (hit.Valid != 0)
-        {
-            float d = distance(pin.PosW.xz, hit.PosW.xz);
-            float3 brushColor = (gBrushMode > 0.5f) ? float3(1.0f, 0.25f, 0.25f) : float3(0.25f, 1.0f, 0.35f);
-
-            float ring = 1.0f - smoothstep(0.0f, fwidth(d) * 1.5f, abs(d - gBrushRadius));
-            float disc = (d < gBrushRadius) ? lerp(0.05f, 0.4f, gBrushStrength) : 0.0f;
-
-            res.Albedo.rgb = lerp(res.Albedo.rgb, brushColor, saturate(ring + disc));
-        }
     }
     
     res.Velocity = CalcVelocity(pin.CurrPosH, pin.PrevPosH);
