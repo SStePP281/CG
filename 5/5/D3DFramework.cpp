@@ -214,20 +214,6 @@ void D3DFramework::Draw(const GameTimer& gt)
 	ID3D12DescriptorHeap* heaps[] = { _srvHeap.Get() };
 	_cmdList->SetDescriptorHeaps(1, heaps);
 
-	//GUI
-
-	_gui->BeginFrame();
-
-	ImGui::Begin("Graphics Debugger");
-
-	ImGui::Text("DirectX 12 Renderer");
-
-	ImGui::Separator();
-
-	ImGui::Text("FPS: %.1f", );
-
-	ImGui::End();
-
 	//TERRAIN DRAW MODE
 
 	_terrain->TransitHitToWrite(_cmdList.Get());
@@ -415,10 +401,10 @@ void D3DFramework::Draw(const GameTimer& gt)
 
 	//GUI
 
-	auto backBuffer =  CurrentBackBufferView();
+	auto backBuffer = CurrentBackBufferView();
 	_cmdList->OMSetRenderTargets(1, &backBuffer, TRUE, nullptr);
 
-	_gui->Render(_cmdList.Get());
+	_gui->Draw(_cmdList.Get());
 
 	//PRESENT
 

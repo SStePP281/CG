@@ -153,6 +153,7 @@ for %%d in (Shaders Models Textures HDRI Terrain) do xcopy /Y /D /E /I /Q "$(Sol
     <ClCompile Include="FrameResource.cpp" />
     <ClCompile Include="GameTimer.cpp" />
     <ClCompile Include="GBuffer.cpp" />
+    <ClCompile Include="GUIPanelManager.cpp" />
     <ClCompile Include="ModelParse.cpp" />
     <ClCompile Include="LunaDDSTextureLoader.cpp" />
     <ClCompile Include="MathHelper.cpp" />
@@ -162,6 +163,7 @@ for %%d in (Shaders Models Textures HDRI Terrain) do xcopy /Y /D /E /I /Q "$(Sol
     <ClCompile Include="ShadowMap.cpp" />
     <ClCompile Include="TAA.cpp" />
     <ClCompile Include="Terrain.cpp" />
+    <ClCompile Include="TestPanel.cpp" />
     <ClCompile Include="VelocityBuffer.cpp" />
     <ClCompile Include="WindowMain.cpp" />
   </ItemGroup>
@@ -180,6 +182,8 @@ for %%d in (Shaders Models Textures HDRI Terrain) do xcopy /Y /D /E /I /Q "$(Sol
     <ClInclude Include="AntiAliasing.h" />
     <ClInclude Include="BaseD3DApp.h" />
     <ClInclude Include="DLAA.h" />
+    <ClInclude Include="GUIPanel.h" />
+    <ClInclude Include="GUIPanelManager.h" />
     <ClInclude Include="NGXManager.h" />
     <ClInclude Include="RenderGUI.h" />
     <ClInclude Include="D3DFramework.h" />
@@ -196,6 +200,7 @@ for %%d in (Shaders Models Textures HDRI Terrain) do xcopy /Y /D /E /I /Q "$(Sol
     <ClInclude Include="PostProcess.h" />
     <ClInclude Include="ShadowMap.h" />
     <ClInclude Include="Terrain.h" />
+    <ClInclude Include="TestPanel.h" />
     <ClInclude Include="UploadBuffer.h" />
     <ClInclude Include="ThrowIfFaild.h" />
     <ClInclude Include="VelocityBuffers.h" />

@@ -5,6 +5,7 @@
 #include "d3dx12.h"
 
 #include <Windows.h>
+#include "TestPanel.h"
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -63,22 +64,30 @@ bool RenderGUI::Initialize(HWND hwnd, ID3D12Device* device, ID3D12CommandQueue* 
     _dx12Initialized = true;
     _initialized = true;
 
+    _manager = std::make_unique<GUIPanelManager>();
+    _manager->AddPanel<TestPanel>();
+
     return true;
 }
 
-void RenderGUI::BeginFrame()
+void RenderGUI::Draw(ID3D12GraphicsCommandList* commandList)
 {
-    if (!_initialized) { return; }
+    if(!_initialized || !commandList) { return; }
 
     ImGui_ImplDX12_NewFrame();
     ImGui_ImplWin32_NewFrame();
 
     ImGui::NewFrame();
-}
 
-void RenderGUI::Render(ID3D12GraphicsCommandList* commandList)
-{
-    if (!_initialized || !commandList) { return; }
+    if (ImGui::BeginMainMenuBar())
+    {
+        _manager->DrawMenuBar();
+        ImGui::EndMainMenuBar();
+    }
+
+    ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+
+    _manager->Draw();
 
     ImGui::Render();
 
@@ -94,6 +103,12 @@ bool RenderGUI::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 void RenderGUI::Shutdown()
 {
+    if (_manager)
+    {
+        _manager->Shutdown();
+        _manager = nullptr;
+    }
+
     if (_dx12Initialized)
     {
         ImGui_ImplDX12_Shutdown();

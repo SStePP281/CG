@@ -10,6 +10,8 @@
 #include "imgui.h"
 #include "backends/imgui_impl_dx12.h"
 
+#include "GUIPanelManager.h"
+
 class RenderGUI
 {
 public:
@@ -21,10 +23,8 @@ public:
 
     bool Initialize(HWND hwnd, ID3D12Device* device, ID3D12CommandQueue* commandQueue, ID3D12DescriptorHeap* srvHeap, DXGI_FORMAT rtvFormat, UINT frameCount, UINT firstSlot, UINT srvDescSize);
 
-    void BeginFrame();
-
-    void Render(ID3D12GraphicsCommandList* commandList);
-
+    void Draw(ID3D12GraphicsCommandList* commandList);
+    
     void Shutdown();
 
     bool HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -41,6 +41,8 @@ private:
     static void FreeDescriptor(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle, D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle);
 
 private:
+    std::unique_ptr<GUIPanelManager> _manager;
+
     ID3D12DescriptorHeap* _srvHeap = nullptr;
     UINT _firstSlot = 0;
     UINT _srvDescSize = 0;

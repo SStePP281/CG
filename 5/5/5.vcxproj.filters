@@ -122,6 +122,12 @@
     <ClCompile Include="..\..\ThirdParty\imgui\backends\imgui_impl_win32.cpp">
       <Filter>RenderUI\Libary\imgui</Filter>
     </ClCompile>
+    <ClCompile Include="GUIPanelManager.cpp">
+      <Filter>RenderUI\Main\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestPanel.cpp">
+      <Filter>RenderUI\Panels</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Shaders\GBuffer.hlsl">
@@ -263,6 +269,15 @@
     </ClInclude>
     <ClInclude Include="..\..\ThirdParty\imgui\backends\imgui_impl_win32.h">
       <Filter>RenderUI\Libary\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="GUIPanel.h">
+      <Filter>RenderUI\Main\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="GUIPanelManager.h">
+      <Filter>RenderUI\Main\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="TestPanel.h">
+      <Filter>RenderUI\Panels</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
