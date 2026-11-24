@@ -41,28 +41,32 @@ ModelHandle AssetManager::FindModel(const std::string& path) const
 
 TerrainHandle AssetManager::LoadTerrain(const TerrainDesc& desc)
 {
-    return _terrains.Add(std::make_unique<TerrainData>(_device, desc));
+    return _terrains.Add(std::make_unique<TerrainData>(_device, *_textures, desc));
 }
 
 AtmosphereHandle AssetManager::LoadAtmosphere(const AtmosphereDesc& desc)
 {
-    return _atmosphere.Add(std::make_unique<AtmosphereData>(_device, desc));
+    return _atmosphere.Add(std::make_unique<AtmosphereData>(_device, *_textures, desc));
 }
 
 void AssetManager::LoadTextures(const ModelParse::MeshInfo& meshData)
 {
     for (const auto& [name, mi] : meshData.Materials)
     {
-        const std::string* names[] =
+        const std::pair<const std::string*, TextureCompression> slots[] =
         {
-            &mi.DiffuseTextureName, &mi.NormalTextureName, &mi.MetallicTextureName,
-            &mi.RoughnessTextureName, &mi.AOTextureName, &mi.DisplacementTextureName,
+            { &mi.DiffuseTextureName,      TextureCompression::Default   },
+            { &mi.NormalTextureName,       TextureCompression::NormalMap },
+            { &mi.MetallicTextureName,     TextureCompression::Grayscale },
+            { &mi.RoughnessTextureName,    TextureCompression::Grayscale },
+            { &mi.AOTextureName,           TextureCompression::Grayscale },
+            { &mi.DisplacementTextureName, TextureCompression::Grayscale },
         };
 
-        for (const std::string* texName : names)
+        for (const auto& [texName, compression] : slots)
         {
             if (texName->empty()) { continue; }
-            _textures->Load(*texName, LOCAL_PATH_W + L"Textures/" + std::wstring(texName->begin(), texName->end()));
+            _textures->Load(*texName, LOCAL_PATH_W + L"Textures/" + std::wstring(texName->begin(), texName->end()), TextureSettings::Preset(compression));
         }
     }
 }

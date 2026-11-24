@@ -1,16 +1,15 @@
 #include "TerrainData.h"
 #include <d3dx12.h>
-#include <WICTextureLoader.h>
 #include <ResourceUploadBatch.h>
 #include "ThrowIfFaild.h"
 #include "PathManager.h"
-#include "AtmosphereData.h"
+#include "TextureManager.h"
 
-TerrainData::TerrainData(GraphicsDevice& device, const TerrainDesc& desc) : _desc(desc)
+TerrainData::TerrainData(GraphicsDevice& device, TextureManager& textures, const TerrainDesc& desc) : _desc(desc)
 {
 	_srv = device.Srv().Allocate(3);
 
-	LoadTextures(device.Device(), device.Queue());
+	LoadTextures(textures);
 
 	CreateLayerArray(device.Device(), device.CommandList());
 	CreateMaskTexture(device.Device(), device.Queue());
@@ -20,32 +19,27 @@ TerrainData::TerrainData(GraphicsDevice& device, const TerrainDesc& desc) : _des
 	device.CommandList()->ResourceBarrier(1, &barrier);
 }
 
-ComPtr<ID3D12Resource> TerrainData::LoadWic(ID3D12Device* device, ID3D12CommandQueue* cmdQueue, const std::wstring& path, bool isColor)
-{
-	ComPtr<ID3D12Resource> res;
-
-	DirectX::ResourceUploadBatch resourceUpload(device);
-	resourceUpload.Begin();
-
-	ThrowIfFailed(CreateWICTextureFromFileEx(device, resourceUpload, path.c_str(), 0, D3D12_RESOURCE_FLAG_NONE, isColor ? (DirectX::WIC_LOADER_FORCE_SRGB | DirectX::WIC_LOADER_MIP_AUTOGEN | DirectX::WIC_LOADER_FORCE_RGBA32) : DirectX::WIC_LOADER_DEFAULT, res.ReleaseAndGetAddressOf()));
-
-	resourceUpload.End(cmdQueue).wait();
-
-	return res;
-}
-
-void TerrainData::LoadTextures(ID3D12Device* device, ID3D12CommandQueue* cmdQueue)
+void TerrainData::LoadTextures(TextureManager& textures)
 {
 	const std::wstring folder = LOCAL_PATH_W + TERRAIN_FOLDER_W;
 
-	_heightMap = LoadWic(device, cmdQueue, folder + _desc.HeightMap, false);
+	auto load = [&](const std::wstring& file, const TextureSettings& settings)
+		{
+			TextureHandle h = textures.Load(PathManager::ToUtf8(TERRAIN_FOLDER_W + file), folder + file, settings);
+			return textures.Get(h)->Resource;
+		};
+
+	TextureSettings heightSettings = TextureSettings::Preset(TextureCompression::Grayscale);
+	heightSettings.GenerateMips = false;
+
+	_heightMap = load(_desc.HeightMap, heightSettings);
 
 	const D3D12_RESOURCE_DESC heightDesc = _heightMap->GetDesc();
 	assert(heightDesc.Format == DXGI_FORMAT_R16_UNORM);
 
 	for (const auto& info : _desc.Layers)
 	{
-		_layerSources.push_back(LoadWic(device, cmdQueue, folder + info.File, true));
+		_layerSources.push_back(load(info.File, TextureSettings::Preset(TextureCompression::Default)));
 	}
 
 	assert(LayerCount() != 0 && LayerCount() <= TERRAIN_MAX_LAYERS);

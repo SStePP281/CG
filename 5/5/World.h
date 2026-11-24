@@ -13,6 +13,7 @@
 #include "Octree.h"
 #include "SlotPool.h"
 #include "AssetManager.h"
+#include "PostProcessEffect.h"
 #include <optional>
 
 class World
@@ -38,6 +39,18 @@ public:
     std::vector<LightObject>& Lights() { return _lights; }
     const std::vector<LightObject>& Lights() const { return _lights; }
 
+    template<class T, class... Args> T& AddPostEffect(Args&&... args)
+    {
+        auto effect = std::make_unique<T>(std::forward<Args>(args)...);
+        T& ref = *effect;
+        _postEffects.push_back(std::move(effect));
+        _postEffectsVersion++;
+        return ref;
+    }
+    void RemovePostEffect(const PostProcessEffect* effect);
+    const std::vector<std::unique_ptr<PostProcessEffect>>& PostEffects() const { return _postEffects; }
+    uint64_t PostEffectsVersion() const { return _postEffectsVersion; }
+
     Camera& MainCamera() { return _camera; }
     const Camera& MainCamera() const { return _camera; }
 
@@ -59,6 +72,9 @@ private:
 
     TerrainHandle _terrain;
     AtmosphereHandle _atmosphere;
+
+    std::vector<std::unique_ptr<PostProcessEffect>> _postEffects;
+    uint64_t _postEffectsVersion = 0;
 
     std::unique_ptr<Octree<ObjectId>> _octree;
     DirectX::BoundingBox _bounds;

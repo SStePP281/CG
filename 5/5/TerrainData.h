@@ -9,6 +9,8 @@
 #include "GraphicsDevice.h"
 #include "SlotHandle.h"
 
+class TextureManager;
+
 using Microsoft::WRL::ComPtr;
 
 constexpr UINT TERRAIN_MAX_LAYERS = 16;
@@ -33,7 +35,7 @@ struct TerrainDesc
 class TerrainData
 {
 public:
-	TerrainData(GraphicsDevice& device, const TerrainDesc& desc);
+	TerrainData(GraphicsDevice& device, TextureManager& textures, const TerrainDesc& desc);
 
 	TerrainData(const TerrainData&) = delete;
 	TerrainData& operator=(const TerrainData&) = delete;
@@ -61,9 +63,7 @@ public:
 	DirectX::BoundingBox Bounds() const { return DirectX::BoundingBox({ 0.0f, HeightOffset() + fabsf(HeightScale()) * 0.5f, 0.0f }, { WorldSize() * 0.5f, HeightScale() * 0.5f, WorldSize() * 0.5f }); }
 
 private:
-	static ComPtr<ID3D12Resource> LoadWic(ID3D12Device* device, ID3D12CommandQueue* queue, const std::wstring& path, bool isColor);
-
-	void LoadTextures(ID3D12Device* device, ID3D12CommandQueue* queue);
+	void LoadTextures(TextureManager& textures);
 	void CreateLayerArray(ID3D12Device* device, ID3D12GraphicsCommandList* cmdList);
 	void CreateMaskTexture(ID3D12Device* device, ID3D12CommandQueue* queue);
 	void CreateSRV(ID3D12Device* device);

@@ -20,13 +20,13 @@ void AtmosphereRenderer::Update(UploadBuffer<AtmosphereConstant>& cb)
 
 		_sun.Type = LightType::Directional;
 		_sun.Direction = XMFLOAT3(-toSun.x, -toSun.y, -toSun.z);
-		float E = _data->SunIntensity * _data->SunLightScale * fade;
+		float E = _data->SunIlluminance * fade;
 		_sun.Color = XMFLOAT3(_data->SunColor.x * T.x * E, _data->SunColor.y * T.y * E, _data->SunColor.z * T.z * E);
 		_sun.Active = fade > 0.0f;
 		_hasSun = _sun.Active;
 
 		ac.SunDir = toSun;
-		ac.SunIntensity = _data->SunIntensity;
+		ac.SunIntensity = _data->SunIlluminance;
 		ac.SunColor = _data->SunColor;
 		ac.MieG = _data->MieG;
 		XMStoreFloat3(&ac.BetaR, XMVectorScale(XMLoadFloat3(&_data->RayleighBeta), _data->RayleighScale));

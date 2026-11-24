@@ -1,16 +1,28 @@
 #include "TextureManager.h"
 #include "ThrowIfFaild.h"
 #include "WICTextureLoader.h"
+#include <DDSTextureLoader.h>
 #include <ResourceUploadBatch.h>
 #include <d3dx12.h>
 #include <cassert>
+#include <cwctype>
+
+static bool IsDds(const std::wstring& path)
+{
+    if (path.size() < 4) { return false; }
+
+    std::wstring ext = path.substr(path.size() - 4);
+    for (wchar_t& c : ext) { c = (wchar_t)std::towlower(c); }
+
+    return ext == L".dds";
+}
 
 TextureManager::TextureManager(GraphicsDevice& device) : _device(device)
 {
     CreateDefaultTextures();
 }
 
-TextureHandle TextureManager::Load(const std::string& name, const std::wstring& path)
+TextureHandle TextureManager::Load(const std::string& name, const std::wstring& path, const TextureSettings& settings)
 {
     TextureHandle existing = Find(name);
     if (existing.Valid()) { return existing; }
@@ -18,14 +30,31 @@ TextureHandle TextureManager::Load(const std::string& name, const std::wstring& 
     auto tex = std::make_unique<Texture>();
     tex->Name = name;
     tex->Filename = path;
+    tex->Settings = settings;
 
     DirectX::ResourceUploadBatch upload(_device.Device());
     upload.Begin();
-    ThrowIfFailed(DirectX::CreateWICTextureFromFile(_device.Device(), upload, path.c_str(), tex->Resource.ReleaseAndGetAddressOf(), true));
+
+    if (IsDds(path))
+    {
+        DirectX::DDS_LOADER_FLAGS flags = settings.SRGB ? DirectX::DDS_LOADER_FORCE_SRGB : DirectX::DDS_LOADER_IGNORE_SRGB;
+        if (settings.GenerateMips) { flags = flags | DirectX::DDS_LOADER_MIP_AUTOGEN; }
+
+        ThrowIfFailed(DirectX::CreateDDSTextureFromFileEx(_device.Device(), upload, path.c_str(), 0, D3D12_RESOURCE_FLAG_NONE, flags, tex->Resource.ReleaseAndGetAddressOf(), nullptr, &tex->IsCube));
+    }
+    else
+    {
+        DirectX::WIC_LOADER_FLAGS flags = settings.SRGB ? DirectX::WIC_LOADER_FORCE_SRGB : DirectX::WIC_LOADER_IGNORE_SRGB;
+        if (settings.GenerateMips) { flags = flags | DirectX::WIC_LOADER_MIP_AUTOGEN; }
+        if (settings.Compression != TextureCompression::Grayscale) { flags = flags | DirectX::WIC_LOADER_FORCE_RGBA32; }
+
+        ThrowIfFailed(DirectX::CreateWICTextureFromFileEx(_device.Device(), upload, path.c_str(), 0, D3D12_RESOURCE_FLAG_NONE, flags, tex->Resource.ReleaseAndGetAddressOf()));
+    }
+
     upload.End(_device.Queue()).wait();
 
     tex->SrvRange = _device.Srv().Allocate(1);
-    CreateSrv(*tex);
+    CreateSrv(*tex, tex->SrvRange.Cpu());
 
     return Register(std::move(tex));
 }
@@ -67,19 +96,38 @@ TextureHandle TextureManager::Register(std::unique_ptr<Texture> tex)
     return h;
 }
 
-void TextureManager::CreateSrv(Texture& tex)
+void TextureManager::WriteSrv(TextureHandle h, D3D12_CPU_DESCRIPTOR_HANDLE dst) const
+{
+    const Texture* tex = _pool.Get(h);
+    assert(tex);
+
+    CreateSrv(*tex, dst);
+}
+
+void TextureManager::CreateSrv(const Texture& tex, D3D12_CPU_DESCRIPTOR_HANDLE dst) const
 {
     const D3D12_RESOURCE_DESC desc = tex.Resource->GetDesc();
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
     srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     srvDesc.Format = desc.Format;
-    srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-    srvDesc.Texture2D.MostDetailedMip = 0;
-    srvDesc.Texture2D.MipLevels = desc.MipLevels;
-    srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
 
-    _device.Device()->CreateShaderResourceView(tex.Resource.Get(), &srvDesc, tex.SrvRange.Cpu());
+    if (tex.IsCube)
+    {
+        srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURECUBE;
+        srvDesc.TextureCube.MostDetailedMip = 0;
+        srvDesc.TextureCube.MipLevels = desc.MipLevels;
+        srvDesc.TextureCube.ResourceMinLODClamp = 0.0f;
+    }
+    else
+    {
+        srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+        srvDesc.Texture2D.MostDetailedMip = 0;
+        srvDesc.Texture2D.MipLevels = desc.MipLevels;
+        srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
+    }
+
+    _device.Device()->CreateShaderResourceView(tex.Resource.Get(), &srvDesc, dst);
 }
 
 bool TextureManager::IsDefault(TextureHandle h) const
@@ -118,7 +166,7 @@ void TextureManager::CreateDefaultTextures()
         _device.Release().Push(upload);
 
         tex->SrvRange = _device.Srv().Allocate(1);
-        CreateSrv(*tex);
+        CreateSrv(*tex, tex->SrvRange.Cpu());
 
         _defaults[i] = Register(std::move(tex));
     }

@@ -3,6 +3,7 @@
 
 #include <windows.h>
 #include <DirectXMath.h>
+#include <cstdint>
 
 struct Resolution
 {
@@ -50,7 +51,7 @@ struct ShadowSettings
 	bool EnableShadow = true;
 	bool EnableTerrainShadow = false;
 
-	UINT ShadowTextureSize = 4096;
+	UINT ShadowTextureSize = 2048;
 
 	bool operator==(const ShadowSettings& other) const
 	{
@@ -69,7 +70,7 @@ struct AASettings
 
 	enum class UpscalePreset { DLAA, Quality, Balanced, Performance, UltraPerformance, Custom };
 
-	AAMode Mode = AAMode::None;
+	AAMode Mode = AAMode::TAA;
 	UpscalePreset Preset = UpscalePreset::DLAA;
 	float RenderScale = 1.0f;
 
@@ -84,12 +85,81 @@ struct AASettings
 	}
 };
 
+enum class ToneMapOperator : uint32_t
+{
+	None,
+	Reinhard,
+	ReinhardExtended,
+	Hable,
+	ACES,
+	ACESFitted,
+	AgX,
+	PBRNeutral,
+	Uchimura,
+	UEFilmic,
+	Count
+};
+
+struct ToneMapSettings
+{
+	ToneMapOperator Operator = ToneMapOperator::UEFilmic;
+	float WhitePoint = 4.0f;
+
+	float FilmSlope = 0.7f;
+	float FilmToe = 0.3f;
+	float FilmShoulder = 0.26f;
+	float FilmBlackClip = 0.0f;
+	float FilmWhiteClip = 0.0f;
+};
+
+struct ColorGradingSettings
+{
+	float Temperature = 6500.0f;
+	float Tint = 0.0f;
+
+	DirectX::XMFLOAT4 Saturation = { 0.8f, 1.0f, 1.0f, 1.0f };
+	DirectX::XMFLOAT4 Contrast = { 1.0f, 1.0f, 1.0f, 1.4f };
+	DirectX::XMFLOAT4 Gamma = { 1.0f, 1.0f, 1.0f, 0.91f };
+	DirectX::XMFLOAT4 Gain = { 1.0f, 1.0f, 1.0f, 2.0f };
+	DirectX::XMFLOAT4 Offset = { 0.0f, 0.0f, 0.0f, 0.0f };
+};
+
+struct ExposureSettings
+{
+	bool Auto = false;
+	float ManualEV100 = 16.75f;
+	float Compensation = 0.0f;
+	float MinEV100 = 8.0f;
+	float MaxEV100 = 18.0f;
+	float SpeedUp = 3.0f;
+	float SpeedDown = 1.0f;
+};
+
+struct BloomSettings
+{
+	bool Enabled = true;
+	float Intensity = 0.04f;
+	float Radius = 1.0f;
+};
+
+struct LensSettings
+{
+	float ChromaticAberration = 0.0f;
+	float Vignette = 0.4f;
+	float LetterboxAspect = 0.0f;
+};
+
 struct RenderSettings
 {
 	DisplaySettings Display;
 	AASettings AA;
 
 	ShadowSettings Shadow;
+	ToneMapSettings ToneMap;
+	ColorGradingSettings ColorGrading;
+	ExposureSettings Exposure;
+	BloomSettings Bloom;
+	LensSettings Lens;
 
 	bool operator==(const RenderSettings& other) const
 	{
@@ -125,6 +195,24 @@ inline const wchar_t* ToString(AASettings::AAMode m)
 	case AASettings::AAMode::DLAA: return L"DLSS";
 	}
 	return L"?";
+}
+
+inline const char* ToString(ToneMapOperator op)
+{
+	switch (op)
+	{
+	case ToneMapOperator::None:             return "None";
+	case ToneMapOperator::Reinhard:         return "Reinhard";
+	case ToneMapOperator::ReinhardExtended: return "Reinhard Extended";
+	case ToneMapOperator::Hable:            return "Hable (Uncharted 2)";
+	case ToneMapOperator::ACES:             return "ACES (Narkowicz)";
+	case ToneMapOperator::ACESFitted:       return "ACES Fitted (Hill)";
+	case ToneMapOperator::AgX:              return "AgX";
+	case ToneMapOperator::PBRNeutral:       return "Khronos PBR Neutral";
+	case ToneMapOperator::Uchimura:         return "Uchimura (GT)";
+	case ToneMapOperator::UEFilmic:         return "UE Filmic";
+	default:                                return "?";
+	}
 }
 
 #endif // !RENDER_SETTINGS_HPP

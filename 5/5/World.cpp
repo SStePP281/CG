@@ -1,5 +1,7 @@
 #include "World.h"
 
+#include <algorithm>
+
 using namespace DirectX;
 
 World::World(const AssetManager& assets) : _assets(assets) {}
@@ -28,6 +30,16 @@ ObjectId World::Spawn(ModelHandle model, const Transform& t)
     _current++;
 
     return id;
+}
+
+void World::RemovePostEffect(const PostProcessEffect* effect)
+{
+    auto it = std::find_if(_postEffects.begin(), _postEffects.end(), [effect](const auto& e) { return e.get() == effect; });
+    if (it != _postEffects.end())
+    {
+        _postEffects.erase(it);
+        _postEffectsVersion++;
+    }
 }
 
 void World::Destroy(ObjectId id)

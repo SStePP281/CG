@@ -173,7 +173,11 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClCompile Include="LunaDDSTextureLoader.cpp" />
     <ClCompile Include="MathHelper.cpp" />
     <ClCompile Include="NGXManager.cpp" />
-    <ClCompile Include="PostProcess.cpp" />
+    <ClCompile Include="PostProcessPass.cpp" />
+    <ClCompile Include="PostProcessRenderer.cpp" />
+    <ClCompile Include="FullscreenPipeline.cpp" />
+    <ClCompile Include="AutoExposure.cpp" />
+    <ClCompile Include="Bloom.cpp" />
     <ClCompile Include="RenderGUI.cpp" />
     <ClCompile Include="ShadowMap.cpp" />
     <ClCompile Include="TAA.cpp" />
@@ -228,6 +232,11 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="ProjectSettingsPanel.h" />
     <ClInclude Include="ShaderTypes.h" />
     <ClInclude Include="ShadowSettingsSection.h" />
+    <ClInclude Include="ToneMapSettingsSection.h" />
+    <ClInclude Include="ColorGradingSettingsSection.h" />
+    <ClInclude Include="ExposureSettingsSection.h" />
+    <ClInclude Include="BloomSettingsSection.h" />
+    <ClInclude Include="LensSettingsSection.h" />
     <ClInclude Include="SlotHandle.h" />
     <ClInclude Include="InfoPanel.h" />
     <ClInclude Include="IPanel.h" />
@@ -253,7 +262,13 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="RenderView.h" />
     <ClInclude Include="World.h" />
     <ClInclude Include="PathManager.h" />
-    <ClInclude Include="PostProcess.h" />
+    <ClInclude Include="PostProcessPass.h" />
+    <ClInclude Include="PostProcessRenderer.h" />
+    <ClInclude Include="FullscreenPipeline.h" />
+    <ClInclude Include="AutoExposure.h" />
+    <ClInclude Include="Bloom.h" />
+    <ClInclude Include="PostProcessEffect.h" />
+    <ClInclude Include="ToneMapEffect.h" />
     <ClInclude Include="ShadowMap.h" />
     <ClInclude Include="TerrainRenderer.h" />
     <ClInclude Include="Texture.h" />
@@ -295,6 +310,15 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <None Include="..\Shaders\TAA.hlsl">
       <FileType>Document</FileType>
     </None>
+    <None Include="..\Shaders\PostProcess\PPSSceneTextures.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\PostProcess\Bloom.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\PostProcess\AutoExposure.hlsl">
+      <FileType>Document</FileType>
+    </None>
     <None Include="..\Shaders\PostProcess\PPSUtil.hlsl">
       <FileType>Document</FileType>
     </None>
@@ -305,9 +329,6 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
       <FileType>Document</FileType>
     </None>
     <None Include="..\Shaders\PostProcess\CellShader.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\PostProcess\TextureOverlay.hlsl">
       <FileType>Document</FileType>
     </None>
     <None Include="..\Shaders\Terrain\Terrain.hlsl">

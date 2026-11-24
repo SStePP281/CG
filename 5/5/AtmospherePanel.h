@@ -16,8 +16,7 @@ public:
         ImGui::SeparatorText("Sun");
         ImGui::SliderFloat("Azimuth", &_data.SunAzimuth, 0.0f, 360.0f, "%.0f deg");
         ImGui::SliderFloat("Elevation", &_data.SunElevation, -10.0f, 90.0f, "%.1f deg");
-        ImGui::DragFloat("Sky intensity", & _data.SunIntensity, 0.1f, 0.0f, 100.0f);
-        ImGui::DragFloat("Light scale intensity", &_data.SunLightScale, 0.1f, 0.0f, 10.0f);
+        ImGui::SliderFloat("Illuminance", &_data.SunIlluminance, 1.0f, 150000.0f, "%.0f lux", ImGuiSliderFlags_Logarithmic);
         ImGui::ColorEdit3("Color", &_data.SunColor.x);
 
         ImGui::SeparatorText("Rayleigh");
@@ -39,7 +38,7 @@ public:
         ImGui::Checkbox("Affect objects", &_data.AffectObjects);
 
         ImGui::SeparatorText("IBL");
-        ImGui::SliderFloat("IBL Intensity", &_data.IBLIntensity, 0.0f, 10.0f, "%.1f");
+        ImGui::SliderFloat("IBL Intensity", &_data.IBLIntensity, 0.0f, 100000.0f, "%.0f cd/m2", ImGuiSliderFlags_Logarithmic);
 
         if (ImGui::Button("Reset")) { _data.Clear(); }
     }

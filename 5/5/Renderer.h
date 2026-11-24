@@ -33,7 +33,7 @@
 #include "ModelParse.h"
 #include "GBuffer.h"
 #include "ShadowMap.h"
-#include "PostProcess.h"
+#include "PostProcessRenderer.h"
 #include "TerrainRenderer.h"
 #include "AtmosphereRenderer.h"
 #include "VelocityBuffers.h"
@@ -104,6 +104,7 @@ public:
     DescriptorRange GetVelocitySrv() const { return _velocityBuffer->Previous().srv; }
 
     void SetViewFlags(const ViewFlags& flags) { _view = flags; }
+    PostProcessRenderer& PostProcess() { return *_postProcess; }
 
 private:
     float AspectRatio() const { return (float)_display.Width / _display.Height; }
@@ -112,7 +113,7 @@ private:
     void UpdateRenderResolution();
     void OnRenderResize();
     
-    void CreatePPS();
+    void SyncPostEffects();
 
     void AnimateMaterials(const GameTimer& gt);
     void AnimateLight(const GameTimer& gt);
@@ -200,7 +201,7 @@ private:
     std::unique_ptr<AtmosphereRenderer> _atmosphere;
     std::unique_ptr<TerrainRenderer> _terrain;
     std::unique_ptr<VelocityBuffers> _velocityBuffer;
-    std::unique_ptr<PostProcessChain> _ppChain;
+    std::unique_ptr<PostProcessRenderer> _postProcess;
     std::unique_ptr<NGXManager> _ngxManager;
 
     UINT _terrainShadowCBOffset = 0;

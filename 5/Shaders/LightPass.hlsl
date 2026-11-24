@@ -17,6 +17,7 @@ TextureCube gPrefilteredEnv : register(t7);
 Texture2D gBrdfLut : register(t8);
 
 Texture2D gVelocity : register(t9);
+Texture2D gExposureEV100 : register(t10);
 
 SamplerState gsamPointWrap : register(s0);
 SamplerState gsamPointClamp : register(s1);
@@ -87,6 +88,15 @@ float3 CalculateIBLAmbient(float3 N, float3 V, Material mat)
     return (diffuseIBL + specularIBL) * ao;
 }
 
+static const float MAX_HALF = 65000.0f;
+
+float3 PreExpose(float3 radiance)
+{
+    float ev100 = gExposureEV100.Load(int3(0, 0, 0)).r;
+    float exposure = 1.0f / (1.2f * exp2(ev100));
+    return min(radiance * exposure, MAX_HALF);
+}
+
 VSOut VS(uint vid : SV_VertexID)
 {
     VSOut vout;
@@ -106,7 +116,7 @@ float4 PS(VSOut pin) : SV_Target
 
         float3 farW = ReconstructPosition(uv, 1.0f);
         float3 viewDir = normalize(farW - gEyePosW);
-        return float4(SkyColor(viewDir), 1.0f);
+        return float4(PreExpose(SkyColor(viewDir)), 1.0f);
     }
 
     float3 posW = ReconstructPosition(uv, depth);
@@ -154,5 +164,5 @@ float4 PS(VSOut pin) : SV_Target
         color = ApplyAerialPerspective(color, posW, gEyePosW);
     }
 
-    return float4(color, 1.0f);
+    return float4(PreExpose(color), 1.0f);
 }
