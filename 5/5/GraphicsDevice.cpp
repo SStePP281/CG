@@ -42,7 +42,7 @@ void GraphicsDevice::CreateDevice()
 #endif
 
     ThrowIfFailed(CreateDXGIFactory1(IID_PPV_ARGS(&_factory)));
-    ThrowIfFailed(D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&_device)));
+    ThrowIfFailed(D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_1, IID_PPV_ARGS(&_device)));
 
 #if defined(DEBUG) || defined(_DEBUG)
     ComPtr<ID3D12InfoQueue1> infoQueue1;

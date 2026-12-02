@@ -91,6 +91,9 @@
     <Filter Include="Editor\Panels\Settings\Sections">
       <UniqueIdentifier>{b7bed93f-407b-4097-9bbd-5fa5ed9e37e6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shaders\RayTracing">
+      <UniqueIdentifier>{493a761a-29ec-4d76-90d4-075db4d7319f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp">
@@ -230,6 +233,9 @@
     </ClCompile>
     <ClCompile Include="AtmosphereData.cpp">
       <Filter>Assets</Filter>
+    </ClCompile>
+    <ClCompile Include="RayTracing.cpp">
+      <Filter>Renderer</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -476,11 +482,20 @@
     <ClInclude Include="AtmosphereRenderer.h">
       <Filter>Renderer</Filter>
     </ClInclude>
+    <ClInclude Include="RayTracing.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="BLAS.h">
+      <Filter>Assets</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
     <None Include="..\Shaders\Atmosphere.hlsli">
       <Filter>Shaders\Common</Filter>
+    </None>
+    <None Include="..\Shaders\RayTracing\RtShadows.hlsl">
+      <Filter>Shaders\RayTracing</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

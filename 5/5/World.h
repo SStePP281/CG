@@ -21,11 +21,11 @@ class World
 public:
     explicit World(const AssetManager& assets);
 
-    ObjectId Spawn(ModelHandle model, const Transform& t = Transform());
-    void Destroy(ObjectId id);
+    MeshHandle Spawn(ModelHandle model, const Transform& t = Transform());
+    void Destroy(MeshHandle id);
 
-    MeshObject* Get(ObjectId id) { return _objects.Get(id); }
-    const MeshObject* Get(ObjectId id) const { return _objects.Get(id); }
+    MeshObject* Get(MeshHandle id) { return _objects.Get(id); }
+    const MeshObject* Get(MeshHandle id) const { return _objects.Get(id); }
     size_t ObjectCount() const { return _objects.Count(); }
 
     void SetTerrain(TerrainHandle h) { _terrain = h; _current++; }
@@ -56,7 +56,7 @@ public:
 
     void Update(GameTimer& gt);
 
-    void QueryVisible(const DirectX::BoundingFrustum& frustum, std::vector<ObjectId>& out) const;
+    void QueryVisible(const DirectX::BoundingFrustum& frustum, std::vector<MeshHandle>& out) const;
     const DirectX::BoundingBox& Bounds() const { return _bounds; }
     uint64_t Version() const { return _current; }
 
@@ -76,7 +76,7 @@ private:
     std::vector<std::unique_ptr<PostProcessEffect>> _postEffects;
     uint64_t _postEffectsVersion = 0;
 
-    std::unique_ptr<Octree<ObjectId>> _octree;
+    std::unique_ptr<Octree<MeshHandle>> _octree;
     DirectX::BoundingBox _bounds;
     bool _spatialDirty = true;
     uint64_t _current = 0;

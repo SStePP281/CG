@@ -19,6 +19,8 @@ Texture2D gBrdfLut : register(t8);
 Texture2D gVelocity : register(t9);
 Texture2D gExposureEV100 : register(t10);
 
+Texture2D<float> gRtShadow : register(t11);
+
 SamplerState gsamPointWrap : register(s0);
 SamplerState gsamPointClamp : register(s1);
 SamplerState gsamLinearWrap : register(s2);
@@ -30,7 +32,8 @@ cbuffer cbLightInfo : register(b1)
 {
     uint gLightCount;
     uint gShadowsEnabled;
-    int2 pad;
+    uint gRtShadowEnabled;
+    int pad;
 };
 
 struct VSOut
@@ -151,8 +154,16 @@ float4 PS(VSOut pin) : SV_Target
         mat.Metallic = 0.0f;
     }
 
-    float shadowFactor = gShadowsEnabled ? CalcShadow(posW, viewZ) : 1.0f;
-
+    float shadowFactor = 1.0f;
+    if (gRtShadowEnabled)
+    {
+        shadowFactor = gRtShadow.Load(int3(pin.PosH.xy, 0)).r;
+    }
+    else if (gShadowsEnabled)
+    {
+        shadowFactor = CalcShadow(posW, viewZ);
+    }
+    
     float3 Lo = CalculatePBRLighting(N, V, posW, mat, shadowFactor);
 
     float3 IBL = gIBLIntensity > 0.0f ? CalculateIBLAmbient(N, V, mat) * gIBLIntensity : 0.0f;

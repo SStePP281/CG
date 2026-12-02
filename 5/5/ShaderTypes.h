@@ -42,7 +42,8 @@ struct alignas(16) LightInfoConstants
 {
 	UINT LightCount;
 	UINT ShadowsEnabled = 1;
-	UINT Pad[2] = { 0, 0 };
+	UINT RtShadowEnabled = 0;
+	UINT Pad = 1;
 };
 
 struct alignas(16) AtmosphereConstant

@@ -25,6 +25,7 @@ enum class DebugBuffer : UINT
 	Velocity,
 	Shadow,
 	Cascades,
+	RayTrasingShadow,
 	Count
 };
 
@@ -37,7 +38,7 @@ inline const char* ToString(ViewMode m)
 
 inline const char* ToString(DebugBuffer b)
 {
-	static const char* names[] = { "Overview", "Base Color", "Normal", "Metallic", "Roughness", "AO", "Depth", "Velocity", "Shadow", "Cascades" };
+	static const char* names[] = { "Overview", "Base Color", "Normal", "Metallic", "Roughness", "AO", "Depth", "Velocity", "Shadow", "Cascades", "RayTrasingShadow" };
 	static_assert(_countof(names) == (size_t)DebugBuffer::Count, "add a name for every DebugBuffer");
 	return names[(UINT)b];
 }

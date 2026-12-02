@@ -18,7 +18,7 @@
 #include "NoAA.h"
 #include "TAA.h"
 #include "DLAA.h"
-
+#include "RayTracing.h"
 #include "PathManager.h"
 #include <map>
 
@@ -26,7 +26,7 @@ using namespace DirectX;
 
 namespace LightPassRoot
 {
-	enum : UINT { GBuffer, Lights, Pass, LightInfo, Shadow, Atmosphere, ShadowMap, IBL, Velocity, Exposure, Count };
+	enum : UINT { GBuffer, Lights, Pass, LightInfo, Shadow, Atmosphere, ShadowMap, IBL, Velocity, Exposure, RtShadow, Count };
 }
 
 Renderer::Renderer(Window& window, Input& input, AssetManager& assets, World& world, GraphicsDevice& device, RenderSettings& renderSettings) :
@@ -76,6 +76,12 @@ bool Renderer::Initialize()
 
 	_postProcess = std::make_unique<PostProcessRenderer>(*_device, _render, _display);
 	SyncPostEffects();
+
+	if (RayTracing::CanImplementTechnology(*_device))
+	{
+		_rayTracing = std::make_unique<RayTracing>(*_device, _render);
+		_rayTracing->BuildBlasForMesh(*_device, *_assets);
+	}
 
 	BuildRenderItems();
 	BuildFrameResources();
@@ -175,6 +181,8 @@ void Renderer::OnRenderResize()
 	if (_TAA != nullptr) { _TAA->OnResize(*_device, _renderSettings.AA, _display); }
 	if (_DLAA != nullptr) { _DLAA->OnResize(*_device, _renderSettings.AA, _display); }
 	if (_currentAA != nullptr) { _currentAA->ResetHistory(); }
+
+	if (_rayTracing != nullptr) { _rayTracing->OnResize(*_device, _render); }
 }
 
 void Renderer::Update(const GameTimer& gt)
@@ -265,6 +273,23 @@ void Renderer::Draw(const GameTimer& gt)
 	
 	_velocityBuffer->TransitCurrentToRead(l);
 
+	//RAY TRACING PASS (shadows)
+
+	if (_rayTracing != nullptr)
+	{
+		_rayTracing->BuildTlas(*_device, *_world, *_assets, _currFrameResource->TlasInstanceSB.get());
+
+		ID3D12DescriptorHeap* heaps[] = { _device->Srv().Heap() };
+		l->SetDescriptorHeaps(1, heaps);
+
+		auto& depthTex = _gBuffer->Textures[(UINT)GBufferIndex::Depth];
+
+		auto shadowCB = _currFrameResource->RtShadowCB->Resource()->GetGPUVirtualAddress();
+		auto passCB = _currFrameResource->PassCB->Resource()->GetGPUVirtualAddress();
+
+		_rayTracing->DispatchShadows(*_device, passCB, shadowCB, depthTex.Resource.Get(), depthTex.SRV);
+	}
+
 	//LIGHTING PASS
 
 	auto toRT = CD3DX12_RESOURCE_BARRIER::Transition(_postProcess->SceneColor(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -296,6 +321,7 @@ void Renderer::Draw(const GameTimer& gt)
 	}
 	l->SetGraphicsRootDescriptorTable(LightPassRoot::Velocity, _velocityBuffer->Current().srv.Gpu());   // t9 Velocity
 	l->SetGraphicsRootDescriptorTable(LightPassRoot::Exposure, _postProcess->ExposureSrv().Gpu());      // t10 Exposure (EV100)
+	l->SetGraphicsRootDescriptorTable(LightPassRoot::RtShadow, _rayTracing ? _rayTracing->ShadowMaskSrv().Gpu() : _shadowMap->SrvRange.Gpu());   // t11
 
 	// Fullscreen quad
 	l->IASetVertexBuffers(0, 0, nullptr);
@@ -466,6 +492,7 @@ void Renderer::UpdateLightSB(const GameTimer& gt)
 	LightInfoConstants info = {};
 	info.LightCount = count;
 	info.ShadowsEnabled = ShadowsActive() ? 1 : 0;
+	info.RtShadowEnabled = (_rayTracing != nullptr) ? 1 : 0;
 	_currFrameResource->LightInfoCB->CopyData(0, info);
 }
 
@@ -590,6 +617,22 @@ void Renderer::UpdateShadowCB(const GameTimer& gt)
 				currShadowCB->CopyData(cascade, sc);
 			}
 		});
+
+	if (_rayTracing != nullptr)
+	{
+		RayTracingShadowConstant rtShadow = RayTracingShadowConstant();
+
+		XMVECTOR toLight = XMVectorNegate(XMVector3Normalize(XMLoadFloat3(&_atmosphere->Sun()->Direction)));
+		XMStoreFloat3(&rtShadow.ToLight, toLight);
+
+		rtShadow.LightDist = 10000.0f;
+		rtShadow.ConeTan = 0.02f;
+		rtShadow.FrameIndex = _device->FrameIndex();
+		rtShadow.TMin = 1e-3f;
+
+		auto rtShadowCB = _currFrameResource->RtShadowCB.get();
+		rtShadowCB->CopyData(0, rtShadow);
+	}
 }
 
 void Renderer::UpdateTerrainCB(const GameTimer& gt)
@@ -657,7 +700,7 @@ void Renderer::UpdateInstanceData(const GameTimer& gt)
 
 	for (auto& ri : _allRitems) { ri->Scratch.clear(); }
 
-	_world->ForEachObject([&](ObjectId, MeshObject& o)
+	_world->ForEachObject([&](MeshHandle, MeshObject& o)
 		{
 			for (RenderItem* ri : _modelBatches[o.Model]) { ri->Scratch.push_back(&o); }
 		});
@@ -675,7 +718,7 @@ void Renderer::UpdateInstanceData(const GameTimer& gt)
 	_frameStats.VisibleInstances = (UINT)_visibleObjects.size();
 	_frameStats.TotalInstances = (UINT)_world->ObjectCount();
 
-	for (ObjectId id : _visibleObjects)
+	for (MeshHandle id : _visibleObjects)
 	{
 		const MeshObject* o = _world->Get(id);
 		if (!o) { continue; }
@@ -767,6 +810,9 @@ void Renderer::BuildRootSignatureLightPass()
 	CD3DX12_DESCRIPTOR_RANGE exposureRange;
 	exposureRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 10);
 
+	CD3DX12_DESCRIPTOR_RANGE rtShadowRange;
+	rtShadowRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 11);
+
 	CD3DX12_ROOT_PARAMETER slotRootParameter[LightPassRoot::Count];
 	slotRootParameter[LightPassRoot::GBuffer].InitAsDescriptorTable(1, &gbufferRange);	  // t0 Albedo // t1 Normal // t2 MatData // t3 Depth
 	slotRootParameter[LightPassRoot::Lights].InitAsShaderResourceView(4);          // t4 LightSB
@@ -778,6 +824,7 @@ void Renderer::BuildRootSignatureLightPass()
 	slotRootParameter[LightPassRoot::IBL].InitAsDescriptorTable(1, &iblRange);           // t6 irradiance, t7 specular, t8 BRDF
 	slotRootParameter[LightPassRoot::Velocity].InitAsDescriptorTable(1, &velocityRange); // t9 velocity
 	slotRootParameter[LightPassRoot::Exposure].InitAsDescriptorTable(1, &exposureRange); // t10 exposure
+	slotRootParameter[LightPassRoot::RtShadow].InitAsDescriptorTable(1, &rtShadowRange); // t11 rtShadow
 
 	auto staticSamplers = GetStaticSamplers();
 
@@ -1108,7 +1155,7 @@ void Renderer::BuildRenderItems()
 
 	std::map<std::tuple<const MeshGeometry*, uint32_t, uint32_t, uint32_t>, RenderItem*> byKey;
 
-	_world->ForEachObject([&](ObjectId, MeshObject& obj)
+	_world->ForEachObject([&](MeshHandle, MeshObject& obj)
 		{
 			if (_modelBatches.count(obj.Model)) { return; }
 
