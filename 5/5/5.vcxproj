@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.props" Condition="Exists('..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.props')" />
   <Import Project="..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.props" Condition="Exists('..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.props')" />
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -157,6 +158,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClCompile Include="AtmosphereData.cpp" />
     <ClCompile Include="AtmosphereRenderer.cpp" />
     <ClCompile Include="Camera.cpp" />
+    <ClCompile Include="RayTracing.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="D3DUtil.cpp" />
     <ClCompile Include="DeferredReleaseQueue.cpp" />
@@ -173,7 +175,11 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClCompile Include="LunaDDSTextureLoader.cpp" />
     <ClCompile Include="MathHelper.cpp" />
     <ClCompile Include="NGXManager.cpp" />
-    <ClCompile Include="PostProcess.cpp" />
+    <ClCompile Include="PostProcessPass.cpp" />
+    <ClCompile Include="PostProcessRenderer.cpp" />
+    <ClCompile Include="FullscreenPipeline.cpp" />
+    <ClCompile Include="AutoExposure.cpp" />
+    <ClCompile Include="Bloom.cpp" />
     <ClCompile Include="RenderGUI.cpp" />
     <ClCompile Include="ShadowMap.cpp" />
     <ClCompile Include="TAA.cpp" />
@@ -208,6 +214,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="AtmosphereRenderer.h" />
     <ClInclude Include="AtmosphereData.h" />
     <ClInclude Include="AtmospherePanel.h" />
+    <ClInclude Include="BLAS.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="DeferredReleaseQueue.h" />
     <ClInclude Include="DemoScene.h" />
@@ -226,8 +233,14 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="Model.h" />
     <ClInclude Include="Octree.h" />
     <ClInclude Include="ProjectSettingsPanel.h" />
+    <ClInclude Include="RayTracing.h" />
     <ClInclude Include="ShaderTypes.h" />
     <ClInclude Include="ShadowSettingsSection.h" />
+    <ClInclude Include="ToneMapSettingsSection.h" />
+    <ClInclude Include="ColorGradingSettingsSection.h" />
+    <ClInclude Include="ExposureSettingsSection.h" />
+    <ClInclude Include="BloomSettingsSection.h" />
+    <ClInclude Include="LensSettingsSection.h" />
     <ClInclude Include="SlotHandle.h" />
     <ClInclude Include="InfoPanel.h" />
     <ClInclude Include="IPanel.h" />
@@ -254,7 +267,13 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="RenderView.h" />
     <ClInclude Include="World.h" />
     <ClInclude Include="PathManager.h" />
-    <ClInclude Include="PostProcess.h" />
+    <ClInclude Include="PostProcessPass.h" />
+    <ClInclude Include="PostProcessRenderer.h" />
+    <ClInclude Include="FullscreenPipeline.h" />
+    <ClInclude Include="AutoExposure.h" />
+    <ClInclude Include="Bloom.h" />
+    <ClInclude Include="PostProcessEffect.h" />
+    <ClInclude Include="ToneMapEffect.h" />
     <ClInclude Include="ShadowMap.h" />
     <ClInclude Include="TerrainRenderer.h" />
     <ClInclude Include="Texture.h" />
@@ -296,6 +315,15 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <None Include="..\Shaders\TAA.hlsl">
       <FileType>Document</FileType>
     </None>
+    <None Include="..\Shaders\PostProcess\PPSSceneTextures.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\PostProcess\Bloom.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\PostProcess\AutoExposure.hlsl">
+      <FileType>Document</FileType>
+    </None>
     <None Include="..\Shaders\PostProcess\PPSUtil.hlsl">
       <FileType>Document</FileType>
     </None>
@@ -306,9 +334,6 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
       <FileType>Document</FileType>
     </None>
     <None Include="..\Shaders\PostProcess\CellShader.hlsl">
-      <FileType>Document</FileType>
-    </None>
-    <None Include="..\Shaders\PostProcess\TextureOverlay.hlsl">
       <FileType>Document</FileType>
     </None>
     <None Include="..\Shaders\Terrain\Terrain.hlsl">
@@ -327,11 +352,17 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
       <FileType>Document</FileType>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Shaders\RayTracing\RtShadows.hlsl">
+      <FileType>Document</FileType>
+    </None>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
     <Import Project="..\packages\directxtk12_desktop_2019.2025.10.28.1\build\native\directxtk12_desktop_2019.targets" Condition="Exists('..\packages\directxtk12_desktop_2019.2025.10.28.1\build\native\directxtk12_desktop_2019.targets')" />
     <Import Project="..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.targets" Condition="Exists('..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.targets')" />
     <Import Project="..\packages\AssimpCpp.5.0.1.6\build\native\AssimpCpp.targets" Condition="Exists('..\packages\AssimpCpp.5.0.1.6\build\native\AssimpCpp.targets')" />
+    <Import Project="..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.targets" Condition="Exists('..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.targets')" />
   </ImportGroup>
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
@@ -341,5 +372,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <Error Condition="!Exists('..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.props'))" />
     <Error Condition="!Exists('..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.targets'))" />
     <Error Condition="!Exists('..\packages\AssimpCpp.5.0.1.6\build\native\AssimpCpp.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\AssimpCpp.5.0.1.6\build\native\AssimpCpp.targets'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.targets'))" />
   </Target>
 </Project>

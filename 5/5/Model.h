@@ -7,9 +7,7 @@
 #include "SlotHandle.h"
 #include "Mesh.h"
 #include "Material.h"
-
-struct Model;
-using ModelHandle = SlotHandle<Model>;
+#include "BLAS.h"
 
 struct Model
 {
@@ -17,6 +15,7 @@ struct Model
     {
         uint32_t Submesh = 0;
         MaterialHandle Material;
+        BlasHandle BLAS;
     };
 
     std::string Name;
@@ -25,5 +24,6 @@ struct Model
     std::vector<Part> Parts;
     std::vector<MaterialHandle> Materials;
 };
+using ModelHandle = SlotHandle<Model>;
 
 #endif // !MODEL_HPP

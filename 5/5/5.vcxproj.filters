@@ -31,6 +31,9 @@
     <Filter Include="Renderer">
       <UniqueIdentifier>{93476141-f6cb-4590-9a9e-af53816b3791}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\PostProcess">
+      <UniqueIdentifier>{a7367e62-d29b-429d-a479-e24c15effcd6}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Renderer\AntiAliasing">
       <UniqueIdentifier>{9bf67c58-883c-4de5-b974-c291905fd7cb}</UniqueIdentifier>
     </Filter>
@@ -87,6 +90,9 @@
     </Filter>
     <Filter Include="Editor\Panels\Settings\Sections">
       <UniqueIdentifier>{b7bed93f-407b-4097-9bbd-5fa5ed9e37e6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shaders\RayTracing">
+      <UniqueIdentifier>{493a761a-29ec-4d76-90d4-075db4d7319f}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -150,8 +156,20 @@
     <ClCompile Include="ShadowMap.cpp">
       <Filter>Renderer</Filter>
     </ClCompile>
-    <ClCompile Include="PostProcess.cpp">
-      <Filter>Renderer</Filter>
+    <ClCompile Include="PostProcessPass.cpp">
+      <Filter>Renderer\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="FullscreenPipeline.cpp">
+      <Filter>Renderer\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="AutoExposure.cpp">
+      <Filter>Renderer\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="Bloom.cpp">
+      <Filter>Renderer\PostProcess</Filter>
+    </ClCompile>
+    <ClCompile Include="PostProcessRenderer.cpp">
+      <Filter>Renderer\PostProcess</Filter>
     </ClCompile>
     <ClCompile Include="VelocityBuffer.cpp">
       <Filter>Renderer</Filter>
@@ -216,11 +234,8 @@
     <ClCompile Include="AtmosphereData.cpp">
       <Filter>Assets</Filter>
     </ClCompile>
-    <ClCompile Include="GUIPanelManager.cpp">
-      <Filter>RenderUI\Main\Source</Filter>
-    </ClCompile>
-    <ClCompile Include="TestPanel.cpp">
-      <Filter>RenderUI\Panels</Filter>
+    <ClCompile Include="RayTracing.cpp">
+      <Filter>Renderer</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -326,8 +341,26 @@
     <ClInclude Include="ShadowMap.h">
       <Filter>Renderer</Filter>
     </ClInclude>
-    <ClInclude Include="PostProcess.h">
-      <Filter>Renderer</Filter>
+    <ClInclude Include="PostProcessPass.h">
+      <Filter>Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="FullscreenPipeline.h">
+      <Filter>Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="AutoExposure.h">
+      <Filter>Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="Bloom.h">
+      <Filter>Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="PostProcessRenderer.h">
+      <Filter>Renderer\PostProcess</Filter>
+    </ClInclude>
+    <ClInclude Include="PostProcessEffect.h">
+      <Filter>Assets</Filter>
+    </ClInclude>
+    <ClInclude Include="ToneMapEffect.h">
+      <Filter>Assets</Filter>
     </ClInclude>
     <ClInclude Include="VelocityBuffers.h">
       <Filter>Renderer</Filter>
@@ -425,6 +458,21 @@
     <ClInclude Include="ShadowSettingsSection.h">
       <Filter>Editor\Panels\Settings\Sections</Filter>
     </ClInclude>
+    <ClInclude Include="ToneMapSettingsSection.h">
+      <Filter>Editor\Panels\Settings\Sections</Filter>
+    </ClInclude>
+    <ClInclude Include="ExposureSettingsSection.h">
+      <Filter>Editor\Panels\Settings\Sections</Filter>
+    </ClInclude>
+    <ClInclude Include="BloomSettingsSection.h">
+      <Filter>Editor\Panels\Settings\Sections</Filter>
+    </ClInclude>
+    <ClInclude Include="LensSettingsSection.h">
+      <Filter>Editor\Panels\Settings\Sections</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorGradingSettingsSection.h">
+      <Filter>Editor\Panels\Settings\Sections</Filter>
+    </ClInclude>
     <ClInclude Include="AtmosphereData.h">
       <Filter>Assets</Filter>
     </ClInclude>
@@ -434,11 +482,20 @@
     <ClInclude Include="AtmosphereRenderer.h">
       <Filter>Renderer</Filter>
     </ClInclude>
+    <ClInclude Include="RayTracing.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="BLAS.h">
+      <Filter>Assets</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
     <None Include="..\Shaders\Atmosphere.hlsli">
       <Filter>Shaders\Common</Filter>
+    </None>
+    <None Include="..\Shaders\RayTracing\RtShadows.hlsl">
+      <Filter>Shaders\RayTracing</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
@@ -472,6 +529,15 @@
     <None Include="..\Shaders\TAA.hlsl">
       <Filter>Shaders\AntiAliasing</Filter>
     </None>
+    <None Include="..\Shaders\PostProcess\PPSSceneTextures.hlsl">
+      <Filter>Shaders\PostProcess</Filter>
+    </None>
+    <None Include="..\Shaders\PostProcess\Bloom.hlsl">
+      <Filter>Shaders\PostProcess</Filter>
+    </None>
+    <None Include="..\Shaders\PostProcess\AutoExposure.hlsl">
+      <Filter>Shaders\PostProcess</Filter>
+    </None>
     <None Include="..\Shaders\PostProcess\PPSUtil.hlsl">
       <Filter>Shaders\PostProcess</Filter>
     </None>
@@ -482,9 +548,6 @@
       <Filter>Shaders\PostProcess</Filter>
     </None>
     <None Include="..\Shaders\PostProcess\CellShader.hlsl">
-      <Filter>Shaders\PostProcess</Filter>
-    </None>
-    <None Include="..\Shaders\PostProcess\TextureOverlay.hlsl">
       <Filter>Shaders\PostProcess</Filter>
     </None>
     <None Include="..\Shaders\Terrain\Terrain.hlsl">

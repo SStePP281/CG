@@ -7,6 +7,9 @@
 
 #include "GraphicsDevice.h"
 #include "SlotHandle.h"
+#include "Texture.h"
+
+class TextureManager;
 
 using XMFLOAT3 = DirectX::XMFLOAT3;
 
@@ -20,7 +23,7 @@ struct AtmosphereDesc
 class AtmosphereData
 {
 public:
-	AtmosphereData(GraphicsDevice& device, const AtmosphereDesc& desc);
+	AtmosphereData(GraphicsDevice& device, TextureManager& textures, const AtmosphereDesc& desc);
 
 	AtmosphereData(const AtmosphereData&) = delete;
 	AtmosphereData& operator=(const AtmosphereData&) = delete;
@@ -30,8 +33,7 @@ public:
 public:
 	float SunAzimuth = 0.0f;
 	float SunElevation = 30.0f;
-	float SunIntensity = 20.0f;
-	float SunLightScale = 0.15f;
+	float SunIlluminance = 120000.0f;
 	XMFLOAT3 SunColor = XMFLOAT3(1.0f, 1.0f, 1.0f);
 
 	XMFLOAT3 RayleighBeta = XMFLOAT3(5.8e-6f, 13.5e-6f, 33.1e-6f);
@@ -45,18 +47,18 @@ public:
 	float MetersPerUnit = 1.0f;
 	bool AffectObjects = true;
 
-	float IBLIntensity = 1.0f;
+	float IBLIntensity = 20000.0f;
 
 private:
 	AtmosphereDesc _desc;
 
-	ComPtr<ID3D12Resource> _iblIrradiance;
-	ComPtr<ID3D12Resource> _iblSpecular;
-	ComPtr<ID3D12Resource> _iblBrdf;
+	TextureHandle _iblIrradiance;
+	TextureHandle _iblSpecular;
+	TextureHandle _iblBrdf;
 	DescriptorRange _srv;
 
 private:
-	void LoadTextures(GraphicsDevice& device);
+	void LoadTextures(TextureManager& textures);
 
 public:
 	XMFLOAT3 ToSun() const 

@@ -23,6 +23,7 @@
 #define VIEW_VELOCITY   7
 #define VIEW_SHADOW     8
 #define VIEW_CASCADES   9
+#define VIEW_RT_SHADOW  10
 
 Texture2D gAlbedo : register(t0);
 Texture2D gNormal : register(t1);
@@ -31,6 +32,7 @@ Texture2D gDepth : register(t3);
 Texture2D<uint2> gStencil : register(t4);
 
 Texture2D gVelocity : register(t6);
+Texture2D gRtShadow : register(t7);
 
 SamplerState gsamPointClamp : register(s1);
 
@@ -84,10 +86,15 @@ float4 PS(FullscreenVSOut pin) : SV_Target
 
         case VIEW_CASCADES:
         {
-            // Cascade color, darkened where the pixel is in shadow.
             float3 cascadeColor = CASCADES_COLORS[GetCascadesLayer(viewZ)];
             float shadow = CalcShadow(posW, viewZ);
             return float4(cascadeColor * lerp(0.25f, 1.0f, shadow), 1.0f);
+        }
+        
+        case VIEW_RT_SHADOW:
+        {
+            float m = gRtShadow.Sample(gsamPointClamp, uv).r;
+            return float4(m, m, m, 1.0f);
         }
     }
 

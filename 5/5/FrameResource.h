@@ -114,6 +114,17 @@ struct TerrainConstant
     XMFLOAT4 LayerTile[TERRAIN_MAX_LAYERS / 4] = {};
 };
 
+struct RayTracingShadowConstant
+{
+    DirectX::XMFLOAT3 ToLight;
+    float LightDist;
+
+    float ConeTan;
+    UINT FrameIndex;
+    float TMin;
+    UINT Pad;
+};
+
 struct FrameResource
 {
 public:
@@ -136,6 +147,9 @@ public:
 
     std::unique_ptr<UploadBuffer<ShadowConstant>> ShadowCB = nullptr;
     std::unique_ptr<UploadBuffer<TerrainConstant>> TerrainCB = nullptr;
+
+    std::unique_ptr<UploadBuffer<D3D12_RAYTRACING_INSTANCE_DESC>> TlasInstanceSB = nullptr;
+    std::unique_ptr<UploadBuffer<RayTracingShadowConstant>> RtShadowCB = nullptr;
 };
 
 #endif // !FRAME_RESOURCE_HPP

@@ -18,4 +18,7 @@ FrameResource::FrameResource(ID3D12Device* device, UINT passCount, UINT material
 	ShadowCB = std::make_unique<UploadBuffer<ShadowConstant>>(device, shadowCascadeCount, true);
 
 	TerrainCB = std::make_unique<UploadBuffer<TerrainConstant>>(device, MAX_TERRAIN_TILES, true);
+
+	TlasInstanceSB = std::make_unique<UploadBuffer<D3D12_RAYTRACING_INSTANCE_DESC>>(device, 10000, false);
+	RtShadowCB = std::make_unique<UploadBuffer<RayTracingShadowConstant>>(device, 1, true);
 }

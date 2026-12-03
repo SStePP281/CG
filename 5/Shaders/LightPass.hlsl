@@ -17,6 +17,9 @@ TextureCube gPrefilteredEnv : register(t7);
 Texture2D gBrdfLut : register(t8);
 
 Texture2D gVelocity : register(t9);
+Texture2D gExposureEV100 : register(t10);
+
+Texture2D<float> gRtShadow : register(t11);
 
 SamplerState gsamPointWrap : register(s0);
 SamplerState gsamPointClamp : register(s1);
@@ -29,7 +32,8 @@ cbuffer cbLightInfo : register(b1)
 {
     uint gLightCount;
     uint gShadowsEnabled;
-    int2 pad;
+    uint gRtShadowEnabled;
+    int pad;
 };
 
 struct VSOut
@@ -87,6 +91,15 @@ float3 CalculateIBLAmbient(float3 N, float3 V, Material mat)
     return (diffuseIBL + specularIBL) * ao;
 }
 
+static const float MAX_HALF = 65000.0f;
+
+float3 PreExpose(float3 radiance)
+{
+    float ev100 = gExposureEV100.Load(int3(0, 0, 0)).r;
+    float exposure = 1.0f / (1.2f * exp2(ev100));
+    return min(radiance * exposure, MAX_HALF);
+}
+
 VSOut VS(uint vid : SV_VertexID)
 {
     VSOut vout;
@@ -106,7 +119,7 @@ float4 PS(VSOut pin) : SV_Target
 
         float3 farW = ReconstructPosition(uv, 1.0f);
         float3 viewDir = normalize(farW - gEyePosW);
-        return float4(SkyColor(viewDir), 1.0f);
+        return float4(PreExpose(SkyColor(viewDir)), 1.0f);
     }
 
     float3 posW = ReconstructPosition(uv, depth);
@@ -141,8 +154,16 @@ float4 PS(VSOut pin) : SV_Target
         mat.Metallic = 0.0f;
     }
 
-    float shadowFactor = gShadowsEnabled ? CalcShadow(posW, viewZ) : 1.0f;
-
+    float shadowFactor = 1.0f;
+    if (gRtShadowEnabled)
+    {
+        shadowFactor = gRtShadow.Load(int3(pin.PosH.xy, 0)).r;
+    }
+    else if (gShadowsEnabled)
+    {
+        shadowFactor = CalcShadow(posW, viewZ);
+    }
+    
     float3 Lo = CalculatePBRLighting(N, V, posW, mat, shadowFactor);
 
     float3 IBL = gIBLIntensity > 0.0f ? CalculateIBLAmbient(N, V, mat) * gIBLIntensity : 0.0f;
@@ -154,5 +175,5 @@ float4 PS(VSOut pin) : SV_Target
         color = ApplyAerialPerspective(color, posW, gEyePosW);
     }
 
-    return float4(color, 1.0f);
+    return float4(PreExpose(color), 1.0f);
 }

@@ -56,3 +56,43 @@ ComPtr<ID3DBlob> D3DUtil::CompileShader(const std::wstring& filename, const D3D_
 	ThrowIfFailed(hr);
 	return byteCode;
 }
+
+ComPtr<IDxcBlob> D3DUtil::CompileRtLibrary(const std::wstring& path, const std::wstring& includeDir)
+{
+	ComPtr<IDxcUtils> utils;
+	ComPtr<IDxcCompiler3> compiler;
+	ThrowIfFailed(DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&utils)));
+	ThrowIfFailed(DxcCreateInstance(CLSID_DxcCompiler, IID_PPV_ARGS(&compiler)));
+
+	ComPtr<IDxcBlobEncoding> source;
+	ThrowIfFailed(utils->LoadFile(path.c_str(), nullptr, &source));
+
+	DxcBuffer buf = {};
+	buf.Ptr = source->GetBufferPointer();
+	buf.Size = source->GetBufferSize();
+	buf.Encoding = DXC_CP_ACP;
+
+	LPCWSTR args[] = { L"-T", L"lib_6_3", L"-I", includeDir.c_str() };
+
+	ComPtr<IDxcIncludeHandler> includeHandler;
+	ThrowIfFailed(utils->CreateDefaultIncludeHandler(&includeHandler));
+
+	ComPtr<IDxcResult> result;
+	ThrowIfFailed(compiler->Compile(&buf, args, _countof(args), includeHandler.Get(), IID_PPV_ARGS(&result)));
+
+	HRESULT status = S_OK;
+	result->GetStatus(&status);
+	if (FAILED(status))
+	{
+		ComPtr<IDxcBlobUtf8> errors;
+		result->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&errors), nullptr);
+		const char* msg = (errors && errors->GetStringLength()) ? errors->GetStringPointer()
+			: "DXC: shader compilation failed";
+		OutputDebugStringA(msg);
+		throw std::runtime_error(msg);
+	}
+
+	ComPtr<IDxcBlob> object;
+	ThrowIfFailed(result->GetOutput(DXC_OUT_OBJECT, IID_PPV_ARGS(&object), nullptr));
+	return object;
+}

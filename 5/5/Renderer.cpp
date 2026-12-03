@@ -18,7 +18,7 @@
 #include "NoAA.h"
 #include "TAA.h"
 #include "DLAA.h"
-
+#include "RayTracing.h"
 #include "PathManager.h"
 #include <map>
 
@@ -26,8 +26,7 @@ using namespace DirectX;
 
 namespace LightPassRoot
 {
-	// Root parameter slots of the light pass. Use these names, never raw numbers: the slots shift whenever a parameter is added or removed.
-	enum : UINT { GBuffer, Lights, Pass, LightInfo, Shadow, Atmosphere, ShadowMap, IBL, Velocity, Count };
+	enum : UINT { GBuffer, Lights, Pass, LightInfo, Shadow, Atmosphere, ShadowMap, IBL, Velocity, Exposure, RtShadow, Count };
 }
 
 Renderer::Renderer(Window& window, Input& input, AssetManager& assets, World& world, GraphicsDevice& device, RenderSettings& renderSettings) :
@@ -75,8 +74,14 @@ bool Renderer::Initialize()
 	_velocityBuffer = std::make_unique<VelocityBuffers>(*_device);
 	_velocityBuffer->OnResize(*_device, _render);
 
-	_ppChain = std::make_unique<PostProcessChain>();
-	CreatePPS();
+	_postProcess = std::make_unique<PostProcessRenderer>(*_device, _render, _display);
+	SyncPostEffects();
+
+	if (RayTracing::CanImplementTechnology(*_device))
+	{
+		_rayTracing = std::make_unique<RayTracing>(*_device, _render);
+		_rayTracing->BuildBlasForMesh(*_device, *_assets);
+	}
 
 	BuildRenderItems();
 	BuildFrameResources();
@@ -146,6 +151,16 @@ void Renderer::ApplySettings()
 	{
 		_atmosphere->SetData(atmosphereData);
 	}
+
+	SyncPostEffects();
+}
+
+void Renderer::SyncPostEffects()
+{
+	if (_postProcess->NeedsRebuild(_world->PostEffectsVersion()))
+	{
+		_postProcess->SetEffects(*_device, _world->PostEffects(), _world->PostEffectsVersion());
+	}
 }
 
 void Renderer::OnRenderResize()
@@ -160,12 +175,14 @@ void Renderer::OnRenderResize()
 	ID3D12GraphicsCommandList* l = _device->CommandList();
 
 	if (_gBuffer.get() != nullptr) { _gBuffer->OnResize(*_device, _render); }
-	if (_ppChain.get() != nullptr) { _ppChain->OnResize(*_device, _render, _display); }
+	if (_postProcess.get() != nullptr) { _postProcess->OnResize(*_device, _render, _display); }
 	if (_velocityBuffer.get() != nullptr) { _velocityBuffer->OnResize(*_device, _render); }
 
 	if (_TAA != nullptr) { _TAA->OnResize(*_device, _renderSettings.AA, _display); }
 	if (_DLAA != nullptr) { _DLAA->OnResize(*_device, _renderSettings.AA, _display); }
 	if (_currentAA != nullptr) { _currentAA->ResetHistory(); }
+
+	if (_rayTracing != nullptr) { _rayTracing->OnResize(*_device, _render); }
 }
 
 void Renderer::Update(const GameTimer& gt)
@@ -181,6 +198,7 @@ void Renderer::Update(const GameTimer& gt)
 	_frameStats.RtvCapacity = _device->Rtv().Capacity();
 
 	ApplySettings();
+	_postProcess->Update(_renderSettings, gt.DeltaTime());
 
 	AnimateMaterials(gt);
 	AnimateLight(gt);
@@ -255,13 +273,30 @@ void Renderer::Draw(const GameTimer& gt)
 	
 	_velocityBuffer->TransitCurrentToRead(l);
 
+	//RAY TRACING PASS (shadows)
+
+	if (_rayTracing != nullptr)
+	{
+		_rayTracing->BuildTlas(*_device, *_world, *_assets, _currFrameResource->TlasInstanceSB.get());
+
+		ID3D12DescriptorHeap* heaps[] = { _device->Srv().Heap() };
+		l->SetDescriptorHeaps(1, heaps);
+
+		auto& depthTex = _gBuffer->Textures[(UINT)GBufferIndex::Depth];
+
+		auto shadowCB = _currFrameResource->RtShadowCB->Resource()->GetGPUVirtualAddress();
+		auto passCB = _currFrameResource->PassCB->Resource()->GetGPUVirtualAddress();
+
+		_rayTracing->DispatchShadows(*_device, passCB, shadowCB, depthTex.Resource.Get(), depthTex.SRV);
+	}
+
 	//LIGHTING PASS
 
-	auto toRT = CD3DX12_RESOURCE_BARRIER::Transition(_ppChain->GetHDRBuffer(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+	auto toRT = CD3DX12_RESOURCE_BARRIER::Transition(_postProcess->SceneColor(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
 	l->ResourceBarrier(1, &toRT);
 
 	float clearColor[4] = { 0, 0, 0, 1 };
-	auto hdrRTV = _ppChain->GetHDRRtv().Cpu();
+	auto hdrRTV = _postProcess->SceneColorRtv().Cpu();
 	l->ClearRenderTargetView(hdrRTV, clearColor, 0, nullptr);
 
 	D3D12_CPU_DESCRIPTOR_HANDLE depth = _gBuffer->Textures[(UINT)GBufferIndex::Depth].DSV.Cpu();
@@ -285,6 +320,8 @@ void Renderer::Draw(const GameTimer& gt)
 		l->SetGraphicsRootDescriptorTable(LightPassRoot::IBL, atm->Srv().Gpu());   // t6 irradiance, t7 specular, t8 BRDF
 	}
 	l->SetGraphicsRootDescriptorTable(LightPassRoot::Velocity, _velocityBuffer->Current().srv.Gpu());   // t9 Velocity
+	l->SetGraphicsRootDescriptorTable(LightPassRoot::Exposure, _postProcess->ExposureSrv().Gpu());      // t10 Exposure (EV100)
+	l->SetGraphicsRootDescriptorTable(LightPassRoot::RtShadow, _rayTracing ? _rayTracing->ShadowMaskSrv().Gpu() : _shadowMap->SrvRange.Gpu());   // t11
 
 	// Fullscreen quad
 	l->IASetVertexBuffers(0, 0, nullptr);
@@ -296,13 +333,13 @@ void Renderer::Draw(const GameTimer& gt)
 
 	l->DrawInstanced(3, 1, 0, 0);
 
-	auto toSRV = CD3DX12_RESOURCE_BARRIER::Transition(_ppChain->GetHDRBuffer(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+	auto toSRV = CD3DX12_RESOURCE_BARRIER::Transition(_postProcess->SceneColor(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 	l->ResourceBarrier(1, &toSRV);
 
 	// TAA PASS
 
 	AAInputs in = {};
-	in.color = { _ppChain->GetHDRBuffer(), _ppChain->GetHDRSrv() };
+	in.color = { _postProcess->SceneColor(), _postProcess->SceneColorSrv() };
 	in.depth = { _gBuffer->Textures[(UINT)GBufferIndex::Depth].Resource.Get(), _gBuffer->Textures[(UINT)GBufferIndex::Depth].SRV };
 	in.prevVelocity = _velocityBuffer->Previous();
 	in.velocity = _velocityBuffer->Current();
@@ -312,12 +349,12 @@ void Renderer::Draw(const GameTimer& gt)
 	ID3D12DescriptorHeap* heapsAfterAA[] = { _device->Srv().Heap() };
 	l->SetDescriptorHeaps(1, heapsAfterAA);
 
-	////POST_PROCESS
+	//POST_PROCESS PASS
 
 	l->RSSetViewports(1, &_screenViewport);
 	l->RSSetScissorRects(1, &_scissorRect);
 
-	_ppChain->ExecuteAll(l, _currentAA->OutputSrv(), _device->BackBufferRtv());
+	_postProcess->Execute(l, _currentAA->OutputSrv(), gb[(UINT)GBufferIndex::Albedo].SRV, _device->BackBufferRtv(), _device->FrameIndex()); // G-buffer table: Albedo, Normal, MatData, Depth
 
 	//PRESENT
 
@@ -455,6 +492,7 @@ void Renderer::UpdateLightSB(const GameTimer& gt)
 	LightInfoConstants info = {};
 	info.LightCount = count;
 	info.ShadowsEnabled = ShadowsActive() ? 1 : 0;
+	info.RtShadowEnabled = (_rayTracing != nullptr) ? 1 : 0;
 	_currFrameResource->LightInfoCB->CopyData(0, info);
 }
 
@@ -579,6 +617,22 @@ void Renderer::UpdateShadowCB(const GameTimer& gt)
 				currShadowCB->CopyData(cascade, sc);
 			}
 		});
+
+	if (_rayTracing != nullptr)
+	{
+		RayTracingShadowConstant rtShadow = RayTracingShadowConstant();
+
+		XMVECTOR toLight = XMVectorNegate(XMVector3Normalize(XMLoadFloat3(&_atmosphere->Sun()->Direction)));
+		XMStoreFloat3(&rtShadow.ToLight, toLight);
+
+		rtShadow.LightDist = 10000.0f;
+		rtShadow.ConeTan = 0.02f;
+		rtShadow.FrameIndex = _device->FrameIndex();
+		rtShadow.TMin = 1e-3f;
+
+		auto rtShadowCB = _currFrameResource->RtShadowCB.get();
+		rtShadowCB->CopyData(0, rtShadow);
+	}
 }
 
 void Renderer::UpdateTerrainCB(const GameTimer& gt)
@@ -646,7 +700,7 @@ void Renderer::UpdateInstanceData(const GameTimer& gt)
 
 	for (auto& ri : _allRitems) { ri->Scratch.clear(); }
 
-	_world->ForEachObject([&](ObjectId, MeshObject& o)
+	_world->ForEachObject([&](MeshHandle, MeshObject& o)
 		{
 			for (RenderItem* ri : _modelBatches[o.Model]) { ri->Scratch.push_back(&o); }
 		});
@@ -664,7 +718,7 @@ void Renderer::UpdateInstanceData(const GameTimer& gt)
 	_frameStats.VisibleInstances = (UINT)_visibleObjects.size();
 	_frameStats.TotalInstances = (UINT)_world->ObjectCount();
 
-	for (ObjectId id : _visibleObjects)
+	for (MeshHandle id : _visibleObjects)
 	{
 		const MeshObject* o = _world->Get(id);
 		if (!o) { continue; }
@@ -753,6 +807,12 @@ void Renderer::BuildRootSignatureLightPass()
 	CD3DX12_DESCRIPTOR_RANGE velocityRange;
 	velocityRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 9);
 
+	CD3DX12_DESCRIPTOR_RANGE exposureRange;
+	exposureRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 10);
+
+	CD3DX12_DESCRIPTOR_RANGE rtShadowRange;
+	rtShadowRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 11);
+
 	CD3DX12_ROOT_PARAMETER slotRootParameter[LightPassRoot::Count];
 	slotRootParameter[LightPassRoot::GBuffer].InitAsDescriptorTable(1, &gbufferRange);	  // t0 Albedo // t1 Normal // t2 MatData // t3 Depth
 	slotRootParameter[LightPassRoot::Lights].InitAsShaderResourceView(4);          // t4 LightSB
@@ -763,6 +823,8 @@ void Renderer::BuildRootSignatureLightPass()
 	slotRootParameter[LightPassRoot::ShadowMap].InitAsDescriptorTable(1, &shadowRange);   // t5 ShadowMap
 	slotRootParameter[LightPassRoot::IBL].InitAsDescriptorTable(1, &iblRange);           // t6 irradiance, t7 specular, t8 BRDF
 	slotRootParameter[LightPassRoot::Velocity].InitAsDescriptorTable(1, &velocityRange); // t9 velocity
+	slotRootParameter[LightPassRoot::Exposure].InitAsDescriptorTable(1, &exposureRange); // t10 exposure
+	slotRootParameter[LightPassRoot::RtShadow].InitAsDescriptorTable(1, &rtShadowRange); // t11 rtShadow
 
 	auto staticSamplers = GetStaticSamplers();
 
@@ -1067,79 +1129,6 @@ void Renderer::BuildShadersAndInputLayout()
 	};
 }
 
-void Renderer::CreatePPS()
-{
-	PassDesc toneDesc = {};
-	toneDesc.Name = "ToneMapping";
-	toneDesc.ShaderPath = LOCAL_PATH + "Shaders/" + POST_PROCESS_FOLDER + "ToneMapping.hlsl";
-	toneDesc.Stage = PostProcessStage::Tonemapping;
-	toneDesc.OutputFormat = _device->BackBufferFormat();
-	toneDesc.Res = _display;
-
-	_ppChain->ReservePass(*_device, toneDesc);
-
-	_ppChain->InitHDRBuffer(*_device, _render);
-
-	_ppChain->CommitAll(_device->Device());
-}
-
-//void Renderer::CreatePPS()
-//{
-//	PassDesc cellDesc = {};
-//	cellDesc.Name = "CellShader";
-//	cellDesc.ShaderPath = LOCAL_PATH + "Shaders/" + POST_PROCESS_FOLDER + "CellShader.hlsl";
-//	cellDesc.Stage = PostProcessStage::BeforeTonemapping;
-//	cellDesc.Priority = 0;
-//	cellDesc.OutputFormat = HDR_FORMAT;
-//	cellDesc.Res = _renderSettings.Display;
-//	cellDesc.ExtraInputSrv = { _gBuffer->Textures[(UINT)GBufferIndex::Albedo].SRV };
-//
-//	struct OutlineConstants
-//	{
-//		DirectX::XMFLOAT2 TexelSize;
-//		float KernelSize = 10.0f;
-//		float pad0 = 0.0f;
-//		DirectX::XMFLOAT2 DepthThreshold = { 2.0f, 10.0f };
-//		DirectX::XMFLOAT2 NormalThreshold = { 0.15f, 0.2f };
-//		DirectX::XMFLOAT3 OutlineColor = { 0.0f, 0.0f, 0.0f };
-//		float pad1 = 0.0f;
-//	};
-//
-//	OutlineConstants outlineCB = {};
-//	outlineCB.TexelSize = _renderSettings.Display.InvFloat2();
-//
-//	PassDesc outlineDesc = {};
-//	outlineDesc.Name = "Outline";
-//	outlineDesc.ShaderPath = LOCAL_PATH + "Shaders/" + POST_PROCESS_FOLDER + "Outline.hlsl";
-//	outlineDesc.Stage = PostProcessStage::BeforeTonemapping;
-//	outlineDesc.Priority = 1;
-//	outlineDesc.OutputFormat = HDR_FORMAT;
-//	outlineDesc.Res = _renderSettings.Display;
-//	outlineDesc.HasConstantBuffer = true;
-//	outlineDesc.ConstantBufferSize = sizeof(OutlineConstants);
-//	outlineDesc.ConstantBufferData = &outlineCB;
-//	outlineDesc.ExtraInputSrv =
-//	{
-//		_gBuffer->Textures[(UINT)GBufferIndex::Depth].SRV,
-//		_gBuffer->Textures[(UINT)GBufferIndex::Normal].SRV
-//	};
-//
-//	PassDesc toneDesc = {};
-//	toneDesc.Name = "ToneMapping";
-//	toneDesc.ShaderPath = LOCAL_PATH + "Shaders/" + POST_PROCESS_FOLDER + "ToneMapping.hlsl";
-//	toneDesc.Stage = PostProcessStage::Tonemapping;
-//	toneDesc.OutputFormat = _backBufferFormat;
-//	toneDesc.Res = _renderSettings.Display;
-//
-//	_ppChain->ReservePass(*_device, cellDesc);
-//	_ppChain->ReservePass(*_device, outlineDesc);
-//	_ppChain->ReservePass(*_device, toneDesc);
-//
-//	_ppChain->InitHDRBuffer(*_device, _renderSettings.Display);
-//
-//	_ppChain->CommitAll(_device->Device());
-//}
-
 void Renderer::BuildFrameResources()
 {
 	int dirLightCount = 0;
@@ -1166,7 +1155,7 @@ void Renderer::BuildRenderItems()
 
 	std::map<std::tuple<const MeshGeometry*, uint32_t, uint32_t, uint32_t>, RenderItem*> byKey;
 
-	_world->ForEachObject([&](ObjectId, MeshObject& obj)
+	_world->ForEachObject([&](MeshHandle, MeshObject& obj)
 		{
 			if (_modelBatches.count(obj.Model)) { return; }
 

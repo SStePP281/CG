@@ -81,6 +81,63 @@ static void CreateLights(World& world)
 	}
 }
 
+static void CreatePPS(World& world)
+{
+	/*PassDesc cellDesc = {};
+	cellDesc.Name = "CellShader";
+	cellDesc.ShaderPath = LOCAL_PATH + "Shaders/" + POST_PROCESS_FOLDER + "CellShader.hlsl";
+	cellDesc.Stage = PostProcessStage::BeforeTonemapping;
+	cellDesc.Priority = 0;
+	cellDesc.OutputFormat = HDR_FORMAT;
+	cellDesc.Res = _renderSettings.Display;
+	cellDesc.ExtraInputSrv = { _gBuffer->Textures[(UINT)GBufferIndex::Albedo].SRV };
+
+	struct OutlineConstants
+	{
+		DirectX::XMFLOAT2 TexelSize;
+		float KernelSize = 10.0f;
+		float pad0 = 0.0f;
+		DirectX::XMFLOAT2 DepthThreshold = { 2.0f, 10.0f };
+		DirectX::XMFLOAT2 NormalThreshold = { 0.15f, 0.2f };
+		DirectX::XMFLOAT3 OutlineColor = { 0.0f, 0.0f, 0.0f };
+		float pad1 = 0.0f;
+	};
+
+	OutlineConstants outlineCB = {};
+	outlineCB.TexelSize = _renderSettings.Display.InvFloat2();
+
+	PassDesc outlineDesc = {};
+	outlineDesc.Name = "Outline";
+	outlineDesc.ShaderPath = LOCAL_PATH + "Shaders/" + POST_PROCESS_FOLDER + "Outline.hlsl";
+	outlineDesc.Stage = PostProcessStage::BeforeTonemapping;
+	outlineDesc.Priority = 1;
+	outlineDesc.OutputFormat = HDR_FORMAT;
+	outlineDesc.Res = _renderSettings.Display;
+	outlineDesc.HasConstantBuffer = true;
+	outlineDesc.ConstantBufferSize = sizeof(OutlineConstants);
+	outlineDesc.ConstantBufferData = &outlineCB;
+	outlineDesc.ExtraInputSrv =
+	{
+		_gBuffer->Textures[(UINT)GBufferIndex::Depth].SRV,
+		_gBuffer->Textures[(UINT)GBufferIndex::Normal].SRV
+	};
+
+	PassDesc toneDesc = {};
+	toneDesc.Name = "ToneMapping";
+	toneDesc.ShaderPath = LOCAL_PATH + "Shaders/" + POST_PROCESS_FOLDER + "ToneMapping.hlsl";
+	toneDesc.Stage = PostProcessStage::Tonemapping;
+	toneDesc.OutputFormat = _backBufferFormat;
+	toneDesc.Res = _renderSettings.Display;
+
+	_ppChain->ReservePass(*_device, cellDesc);
+	_ppChain->ReservePass(*_device, outlineDesc);
+	_ppChain->ReservePass(*_device, toneDesc);
+
+	_ppChain->InitHDRBuffer(*_device, _renderSettings.Display);
+
+	_ppChain->CommitAll(_device->Device());*/
+}
+
 void BuildDemoScene(World& world, AssetManager& assets)
 {
     ModelHandle sponza = assets.LoadModel(LOCAL_PATH + "Models/Model.obj");
@@ -112,4 +169,5 @@ void BuildDemoScene(World& world, AssetManager& assets)
 	world.SetAtmosphere(assets.LoadAtmosphere(ad));
 
     CreateLights(world);
+	CreatePPS(world);
 }

@@ -17,6 +17,6 @@ struct MeshObject
     DirectX::BoundingBox LocalBounds;
     DirectX::BoundingBox WorldBounds;
 };
-using ObjectId = SlotHandle<MeshObject>;
+using MeshHandle = SlotHandle<MeshObject>;
 
 #endif // !MESH_OBJECT_HPP

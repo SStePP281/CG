@@ -48,7 +48,6 @@ public:
     DXGI_FORMAT BackBufferFormat() const { return _backBufferFormat; }
     Resolution BackBufferSize() const;
 
-    // Unique resolutions of the monitor the window is on, largest first.
     std::vector<Resolution> SupportedResolutions() const;
 
     DescriptorAllocator& Srv() { return _srv; }
@@ -77,9 +76,9 @@ private:
     };
 
     ComPtr<IDXGIFactory4> _factory;
-    ComPtr<ID3D12Device> _device;
+    ComPtr<ID3D12Device5> _device;
     ComPtr<ID3D12CommandQueue> _queue;
-    ComPtr<ID3D12GraphicsCommandList> _cmdList;
+    ComPtr<ID3D12GraphicsCommandList4> _cmdList;
     ComPtr<ID3D12CommandAllocator> _immediateAllocator;
 
     ComPtr<ID3D12Fence> _fence;

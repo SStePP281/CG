@@ -1,10 +1,12 @@
 #include "World.h"
 
+#include <algorithm>
+
 using namespace DirectX;
 
 World::World(const AssetManager& assets) : _assets(assets) {}
 
-ObjectId World::Spawn(ModelHandle model, const Transform& t)
+MeshHandle World::Spawn(ModelHandle model, const Transform& t)
 {
     auto obj = std::make_unique<MeshObject>();
     obj->Model = model;
@@ -22,7 +24,7 @@ ObjectId World::Spawn(ModelHandle model, const Transform& t)
     UpdateTransform(*obj);
     obj->PrevWorld = obj->World;
 
-    ObjectId id = _objects.Add(std::move(obj));
+    MeshHandle id = _objects.Add(std::move(obj));
 
     _spatialDirty = true;
     _current++;
@@ -30,7 +32,17 @@ ObjectId World::Spawn(ModelHandle model, const Transform& t)
     return id;
 }
 
-void World::Destroy(ObjectId id)
+void World::RemovePostEffect(const PostProcessEffect* effect)
+{
+    auto it = std::find_if(_postEffects.begin(), _postEffects.end(), [effect](const auto& e) { return e.get() == effect; });
+    if (it != _postEffects.end())
+    {
+        _postEffects.erase(it);
+        _postEffectsVersion++;
+    }
+}
+
+void World::Destroy(MeshHandle id)
 {
     if (_objects.Remove(id))
     {
@@ -41,7 +53,7 @@ void World::Destroy(ObjectId id)
 
 void World::Update(GameTimer& gt)
 {
-    _objects.ForEach([&](ObjectId, MeshObject& obj)
+    _objects.ForEach([&](MeshHandle, MeshObject& obj)
         {
             obj.PrevWorld = obj.World;
         });
@@ -49,7 +61,7 @@ void World::Update(GameTimer& gt)
     if (_spatialDirty) { RebuildSpatial(); }
 }
 
-void World::QueryVisible(const BoundingFrustum& frustum, std::vector<ObjectId>& out) const
+void World::QueryVisible(const BoundingFrustum& frustum, std::vector<MeshHandle>& out) const
 {
     out.clear();
     if (_octree) { _octree->Query(frustum, out); }
@@ -67,14 +79,14 @@ void World::RebuildSpatial()
     bool first = true;
     _bounds = BoundingBox();
 
-    _objects.ForEach([&](ObjectId, MeshObject& obj)
+    _objects.ForEach([&](MeshHandle, MeshObject& obj)
         {
             if (first) { _bounds = obj.WorldBounds; first = false; }
             else { BoundingBox::CreateMerged(_bounds, _bounds, obj.WorldBounds); }
         });
 
-    _octree = std::make_unique<Octree<ObjectId>>(_bounds);
-    _objects.ForEach([&](ObjectId id, MeshObject& obj) { _octree->Insert(id, obj.WorldBounds); });
+    _octree = std::make_unique<Octree<MeshHandle>>(_bounds);
+    _objects.ForEach([&](MeshHandle id, MeshObject& obj) { _octree->Insert(id, obj.WorldBounds); });
 
     _spatialDirty = false;
 }

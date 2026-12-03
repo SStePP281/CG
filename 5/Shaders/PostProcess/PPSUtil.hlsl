@@ -3,7 +3,8 @@
 
 Texture2D gLastStep : register(t0);
 
-SamplerState gsamPointClamp : register(s1);
+SamplerState gsamLinearClamp : register(s0);
+SamplerState gsamPointClamp  : register(s1);
 
 struct VSOut
 {
@@ -17,6 +18,20 @@ VSOut VS(uint vid : SV_VertexID)
     vout.TexC = float2((vid << 1) & 2, vid & 2);
     vout.PosH = float4(vout.TexC * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f), 0.0f, 1.0f);
     return vout;
+}
+
+float3 LinearToSRGB(float3 c)
+{
+    float3 lo = c * 12.92f;
+    float3 hi = 1.055f * pow(max(c, 0.0f), 1.0f / 2.4f) - 0.055f;
+    return (c <= 0.0031308f) ? lo : hi;
+}
+
+float3 SRGBToLinear(float3 c)
+{
+    float3 lo = c / 12.92f;
+    float3 hi = pow(max((c + 0.055f) / 1.055f, 0.0f), 2.4f);
+    return (c <= 0.04045f) ? lo : hi;
 }
 
 float InvLerp(float a, float b, float v)

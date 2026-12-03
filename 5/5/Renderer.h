@@ -33,7 +33,7 @@
 #include "ModelParse.h"
 #include "GBuffer.h"
 #include "ShadowMap.h"
-#include "PostProcess.h"
+#include "PostProcessRenderer.h"
 #include "TerrainRenderer.h"
 #include "AtmosphereRenderer.h"
 #include "VelocityBuffers.h"
@@ -50,6 +50,7 @@
 #include "World.h"
 #include "Octree.h"
 #include "RenderView.h"
+#include "RayTracing.h"
 
 class TAA; 
 class DLAA;
@@ -57,7 +58,6 @@ class NoAA;
 
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
-
 
 struct RenderItem
 {
@@ -102,8 +102,10 @@ public:
     GBufferTexture& GetGBufferTextures(GBufferIndex index) const { return _gBuffer->Textures[(UINT)index]; }
     DescriptorRange GetShadowSrv() const { return _shadowMap->SrvRange; }
     DescriptorRange GetVelocitySrv() const { return _velocityBuffer->Previous().srv; }
+    DescriptorRange GetRtShadowSrv() const { return _rayTracing == nullptr ? _shadowMap->SrvRange : _rayTracing->ShadowMaskSrv(); }
 
     void SetViewFlags(const ViewFlags& flags) { _view = flags; }
+    PostProcessRenderer& PostProcess() { return *_postProcess; }
 
 private:
     float AspectRatio() const { return (float)_display.Width / _display.Height; }
@@ -112,7 +114,7 @@ private:
     void UpdateRenderResolution();
     void OnRenderResize();
     
-    void CreatePPS();
+    void SyncPostEffects();
 
     void AnimateMaterials(const GameTimer& gt);
     void AnimateLight(const GameTimer& gt);
@@ -172,7 +174,8 @@ private:
 
     std::unordered_map<ModelHandle, std::vector<RenderItem*>> _modelBatches;
     uint64_t _builtWorldVersion = UINT64_MAX;
-    std::vector<ObjectId> _visibleObjects;
+    uint64_t _builtRayTracingWorldVersion = UINT64_MAX;
+    std::vector<MeshHandle> _visibleObjects;
     BoundingFrustum _camFrustum;
 
 private:
@@ -200,8 +203,9 @@ private:
     std::unique_ptr<AtmosphereRenderer> _atmosphere;
     std::unique_ptr<TerrainRenderer> _terrain;
     std::unique_ptr<VelocityBuffers> _velocityBuffer;
-    std::unique_ptr<PostProcessChain> _ppChain;
+    std::unique_ptr<PostProcessRenderer> _postProcess;
     std::unique_ptr<NGXManager> _ngxManager;
+    std::unique_ptr<RayTracing> _rayTracing;
 
     UINT _terrainShadowCBOffset = 0;
 

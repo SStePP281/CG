@@ -12,6 +12,9 @@
 #include <dxgiformat.h>
 #include <DirectXCollision.h>
 
+#include <dxcapi.h>
+#pragma comment(lib, "dxcompiler.lib")
+
 #include "MathHelper.h"
 
 using Microsoft::WRL::ComPtr;
@@ -23,6 +26,7 @@ public:
     static ComPtr<ID3D12Resource> CreateDefaultBuffer(ID3D12Device* device, ID3D12GraphicsCommandList* cmdList, const void* initData, UINT64 byteSize, ComPtr<ID3D12Resource>& uploadBuffer);
     static UINT CalcConstantBufferSize(UINT byteSize);
     static ComPtr<ID3DBlob> CompileShader(const std::wstring& filename, const D3D_SHADER_MACRO* defines, const std::string& entrypoint, const std::string& target);
+    static ComPtr<IDxcBlob> CompileRtLibrary(const std::wstring& path, const std::wstring& includeDir);
 };
 
 #endif // !D3DUTIL_HPP

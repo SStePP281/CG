@@ -9,7 +9,7 @@
 namespace
 {
 	// Root parameter slots, see the header comment in Shaders/Editor/BufferViewer.hlsl.
-	enum Root : UINT { RootPass, RootView, RootShadowCB, RootGBuffer, RootShadowMap, RootVelocity, RootCount };
+	enum Root : UINT { RootPass, RootView, RootShadowCB, RootGBuffer, RootShadowMap, RootVelocity, RootRtShadow, RootCount };
 
 	constexpr UINT FIRST_BUFFER = (UINT)DebugBuffer::Overview + 1;
 	constexpr UINT BUFFER_COUNT = (UINT)DebugBuffer::Count - FIRST_BUFFER;
@@ -75,6 +75,7 @@ void BufferVisualizer::Draw(Renderer& renderer, DebugBuffer buffer)
 	l->SetGraphicsRootDescriptorTable(RootGBuffer, renderer.GetGBufferTextures(GBufferIndex::Albedo).SRV.Gpu());
 	l->SetGraphicsRootDescriptorTable(RootShadowMap, renderer.GetShadowSrv().Gpu());
 	l->SetGraphicsRootDescriptorTable(RootVelocity, renderer.GetVelocitySrv().Gpu());
+	l->SetGraphicsRootDescriptorTable(RootRtShadow, renderer.GetRtShadowSrv().Gpu());
 
 	const Resolution bb = _device->BackBufferSize();
 
@@ -105,6 +106,7 @@ void BufferVisualizer::BuildPipeline()
 		CD3DX12_DESCRIPTOR_RANGE gbuffer;  gbuffer.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 5, 0);   // t0-t4
 		CD3DX12_DESCRIPTOR_RANGE shadow;   shadow.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 5);    // t5
 		CD3DX12_DESCRIPTOR_RANGE velocity; velocity.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 6);  // t6
+		CD3DX12_DESCRIPTOR_RANGE rtShadow; rtShadow.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 7);  // t7
 
 		CD3DX12_ROOT_PARAMETER params[RootCount];
 		params[RootPass].InitAsConstantBufferView(0);          // b0 cbPass
@@ -113,6 +115,7 @@ void BufferVisualizer::BuildPipeline()
 		params[RootGBuffer].InitAsDescriptorTable(1, &gbuffer);
 		params[RootShadowMap].InitAsDescriptorTable(1, &shadow);
 		params[RootVelocity].InitAsDescriptorTable(1, &velocity);
+		params[RootRtShadow].InitAsDescriptorTable(1, &rtShadow);
 
 		// s6 must match the light pass (Renderer::GetStaticSamplers), otherwise the shadow view differs from real shadows.
 		CD3DX12_STATIC_SAMPLER_DESC samplers[2] =

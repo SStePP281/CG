@@ -8,6 +8,11 @@
 #include "DisplaySettingsSection.h"
 #include "AASettingsSection.h"
 #include "ShadowSettingsSection.h"
+#include "ToneMapSettingsSection.h"
+#include "ColorGradingSettingsSection.h"
+#include "ExposureSettingsSection.h"
+#include "BloomSettingsSection.h"
+#include "LensSettingsSection.h"
 
 
 Editor::Editor(Window& window, Input& input, GraphicsDevice& device, World& world, AssetManager& asset, Renderer& renderer, RenderSettings& renderSettings) :
@@ -30,6 +35,11 @@ Editor::Editor(Window& window, Input& input, GraphicsDevice& device, World& worl
 		_projectSettings->AddSection<DisplaySettingsSection>(_renderSettings.Display, _device->SupportedResolutions());
 		_projectSettings->AddSection<AASettingsSection>(_renderSettings.AA);
 		_projectSettings->AddSection<ShadowSettingsSection>(_renderSettings.Shadow);
+		_projectSettings->AddSection<ExposureSettingsSection>(_renderSettings.Exposure);
+		_projectSettings->AddSection<BloomSettingsSection>(_renderSettings.Bloom);
+		_projectSettings->AddSection<ToneMapSettingsSection>(_renderSettings.ToneMap);
+		_projectSettings->AddSection<ColorGradingSettingsSection>(_renderSettings.ColorGrading);
+		_projectSettings->AddSection<LensSettingsSection>(_renderSettings.Lens);
 	}
 
 	{

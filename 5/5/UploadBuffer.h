@@ -60,6 +60,11 @@ public:
         memcpy(&_mappedData[elementIndex * _elementByteSize], &data, sizeof(T));
     }
 
+    D3D12_GPU_VIRTUAL_ADDRESS GpuAddress() const
+    {
+        return _uploadBuffer->GetGPUVirtualAddress();
+    }
+
 private:
     ComPtr<ID3D12Resource> _uploadBuffer;
     BYTE* _mappedData = nullptr;
