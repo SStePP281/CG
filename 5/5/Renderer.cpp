@@ -9,18 +9,23 @@
 #include <array>
 #include <algorithm>
 #include <random>
+#include <map>
+
+#include <ResourceUploadBatch.h>
 
 #include "LunaDDSTextureLoader.h"
 #include "D3DUtil.h"
 #include "ThrowIfFaild.h"
 #include "WICTextureLoader.h"
-#include <ResourceUploadBatch.h>
+
 #include "NoAA.h"
 #include "TAA.h"
 #include "DLAA.h"
-#include "RayTracing.h"
+
+#include "CascadeShadow.h"
+#include "RayTracingShadow.h"
+
 #include "PathManager.h"
-#include <map>
 
 using namespace DirectX;
 
@@ -67,7 +72,6 @@ bool Renderer::Initialize()
 
 	_gBuffer = std::make_unique<GBuffer>(*_device, _render);
 
-	_shadowMap = std::make_unique<ShadowMap>(*_device, _renderSettings.Shadow);
 	_atmosphere = std::make_unique<AtmosphereRenderer>();
 	_terrain = std::make_unique<TerrainRenderer>(*_device);
 
@@ -77,10 +81,36 @@ bool Renderer::Initialize()
 	_postProcess = std::make_unique<PostProcessRenderer>(*_device, _render, _display);
 	SyncPostEffects();
 
-	if (RayTracing::CanImplementTechnology(*_device))
 	{
-		_rayTracing = std::make_unique<RayTracing>(*_device, _render);
-		_rayTracing->BuildBlasForMesh(*_device, *_assets);
+		ShadowConfig config;
+		config.RenderResolution = _render;
+		config.Settings = _renderSettings.Shadow;
+
+		ShadowContext context
+		{
+			*_device,
+			*_world,
+			*_assets,
+			*_currFrameResource,
+			_atmosphere->Sun()
+		};
+
+		if (CanImplementRayTracing())
+		{
+			_rtShadow = std::make_unique<RayTracingShadow>(config, context);
+		}
+		else
+		{
+			MessageBox(0, L"DXR not supported.", 0, 0);
+			if (_renderSettings.Shadow.Mode == ShadowMode::RayTraced)
+			{
+				_renderSettings.Shadow.Mode = ShadowMode::CascadedShadowMap;
+			}
+		}
+
+		_shadowMap = std::make_unique<ShadowMap>(*_device, _renderSettings.Shadow);
+
+		_currentShadow = GetShadowTechniqueByMode(_renderSettings.Shadow.Mode);
 	}
 
 	BuildRenderItems();
@@ -178,11 +208,9 @@ void Renderer::OnRenderResize()
 	if (_postProcess.get() != nullptr) { _postProcess->OnResize(*_device, _render, _display); }
 	if (_velocityBuffer.get() != nullptr) { _velocityBuffer->OnResize(*_device, _render); }
 
-	if (_TAA != nullptr) { _TAA->OnResize(*_device, _renderSettings.AA, _display); }
-	if (_DLAA != nullptr) { _DLAA->OnResize(*_device, _renderSettings.AA, _display); }
-	if (_currentAA != nullptr) { _currentAA->ResetHistory(); }
+	if (_currentAA != nullptr) { _currentAA->OnResize(*_device, _renderSettings.AA, _display); _currentAA->ResetHistory(); }
 
-	if (_rayTracing != nullptr) { _rayTracing->OnResize(*_device, _render); }
+	if (_currentShadow != nullptr) { _currentShadow->OnConfigChanged(*_device, { _renderSettings.Shadow, _render }); }
 }
 
 void Renderer::Update(const GameTimer& gt)
@@ -207,9 +235,9 @@ void Renderer::Update(const GameTimer& gt)
 	UpdateMainPassCB(gt);
 
 	_atmosphere->Update(*_currFrameResource->AtmosphereCB.get());
+	if (_currentShadow != nullptr) { _currentShadow->Update({ *_device, *_world, *_assets, *_currFrameResource, _atmosphere->Sun() }); }
 
 	UpdateLightSB(gt);
-	UpdateShadowCB(gt);
 	UpdateTerrainCB(gt);
 
 	UpdateInstanceData(gt);
@@ -498,7 +526,7 @@ void Renderer::UpdateLightSB(const GameTimer& gt)
 
 bool Renderer::ShadowsActive() const
 {
-	if (!_renderSettings.Shadow.EnableShadow) { return false; }
+	if (_renderSettings.Shadow.Mode == ShadowMode::None) { return false; }
 
 	bool found = false;
 	ForEachLight([&](const LightObject& l)
@@ -617,22 +645,6 @@ void Renderer::UpdateShadowCB(const GameTimer& gt)
 				currShadowCB->CopyData(cascade, sc);
 			}
 		});
-
-	if (_rayTracing != nullptr)
-	{
-		RayTracingShadowConstant rtShadow = RayTracingShadowConstant();
-
-		XMVECTOR toLight = XMVectorNegate(XMVector3Normalize(XMLoadFloat3(&_atmosphere->Sun()->Direction)));
-		XMStoreFloat3(&rtShadow.ToLight, toLight);
-
-		rtShadow.LightDist = 10000.0f;
-		rtShadow.ConeTan = 0.02f;
-		rtShadow.FrameIndex = _device->FrameIndex();
-		rtShadow.TMin = 1e-3f;
-
-		auto rtShadowCB = _currFrameResource->RtShadowCB.get();
-		rtShadowCB->CopyData(0, rtShadow);
-	}
 }
 
 void Renderer::UpdateTerrainCB(const GameTimer& gt)
@@ -1405,6 +1417,34 @@ std::array<const CD3DX12_STATIC_SAMPLER_DESC, 7> Renderer::GetStaticSamplers()
 		anisotropicWrap, anisotropicClamp, shadow };
 }
 
+bool Renderer::CanImplementRayTracing()
+{
+	ComPtr<ID3D12Device5> device5;
+	if (FAILED(_device->Device()->QueryInterface(IID_PPV_ARGS(&device5))))
+	{
+		std::cerr << "[DXR] ID3D12Device5 not supporte!\n";
+		return false;
+	}
+
+	ComPtr<ID3D12GraphicsCommandList4> cmdList4;
+	if (FAILED(_device->CommandList()->QueryInterface(IID_PPV_ARGS(&cmdList4))))
+	{
+		std::cerr << "[DXR] ID3D12GraphicsCommandList4 not supported!\n";
+		return false;
+	}
+
+	D3D12_FEATURE_DATA_D3D12_OPTIONS5 opt5 = {};
+	HRESULT hr = device5->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &opt5, sizeof(opt5));
+
+	if (FAILED(hr) || opt5.RaytracingTier < D3D12_RAYTRACING_TIER_1_0)
+	{
+		std::cerr << "DXR not supported. Error: " << static_cast<int>(hr) << '\n';
+		return false;
+	}
+
+	return true;
+}
+
 AntiAliasing* Renderer::GetAAByMode(AASettings::AAMode mode)
 {
 	switch (mode)
@@ -1415,6 +1455,19 @@ AntiAliasing* Renderer::GetAAByMode(AASettings::AAMode mode)
 		return static_cast<AntiAliasing*>(_TAA.get());
 	case AASettings::AAMode::DLAA:
 		return static_cast<AntiAliasing*>(_DLAA.get());
+	default:
+		return nullptr;
+	}
+}
+
+ShadowTechnique* Renderer::GetShadowTechniqueByMode(ShadowMode mode)
+{
+	switch (mode)
+	{
+	case ShadowMode::CascadedShadowMap:
+		return static_cast<ShadowTechnique*>(_cascadeShadow.get());
+	case ShadowMode::RayTraced:
+		return static_cast<ShadowTechnique*>(_rtShadow.get());
 	default:
 		return nullptr;
 	}

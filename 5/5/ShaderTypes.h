@@ -34,8 +34,9 @@ struct alignas(16) LightConstants
 	XMFLOAT3 Position = { 0.0f, 0.0f, 0.0f };
 	float SpotPower = 64.0f;
 
-	int LightType;
-	int Pad[3];
+	int LightType = 0;
+	float SourcesRadius = 0.0f;
+	int Pad[2];
 };
 
 struct alignas(16) LightInfoConstants

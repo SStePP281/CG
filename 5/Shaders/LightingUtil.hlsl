@@ -10,12 +10,16 @@ struct Light
 {
     float3 Strength;
     float FalloffStart;
+    
     float3 Direction;
     float FalloffEnd;
+    
     float3 Position;
     float SpotPower;
+    
     int LightType;
-    int3 Pad;
+    float SourcesRadius;
+    int2 Pad;
 };
 
 struct Material

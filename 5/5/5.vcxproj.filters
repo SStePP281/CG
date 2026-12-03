@@ -94,6 +94,9 @@
     <Filter Include="Shaders\RayTracing">
       <UniqueIdentifier>{493a761a-29ec-4d76-90d4-075db4d7319f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Shadow">
+      <UniqueIdentifier>{bb9fff4e-c947-4699-93bc-b5754f07c99e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp">
@@ -236,6 +239,9 @@
     </ClCompile>
     <ClCompile Include="RayTracing.cpp">
       <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="RayTracingShadow.cpp">
+      <Filter>Renderer\Shadow</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -488,6 +494,16 @@
     <ClInclude Include="BLAS.h">
       <Filter>Assets</Filter>
     </ClInclude>
+    <ClInclude Include="TAA.h" />
+    <ClInclude Include="ShadowTechnique.h">
+      <Filter>Renderer\Shadow</Filter>
+    </ClInclude>
+    <ClInclude Include="RayTracingShadow.h">
+      <Filter>Renderer\Shadow</Filter>
+    </ClInclude>
+    <ClInclude Include="CascadeShadow.h">
+      <Filter>Renderer\Shadow</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
@@ -495,6 +511,9 @@
       <Filter>Shaders\Common</Filter>
     </None>
     <None Include="..\Shaders\RayTracing\RtShadows.hlsl">
+      <Filter>Shaders\RayTracing</Filter>
+    </None>
+    <None Include="..\Shaders\RayTracing\RtShadowFilter.hlsl">
       <Filter>Shaders\RayTracing</Filter>
     </None>
   </ItemGroup>

@@ -13,6 +13,7 @@ struct LightObject
     DirectX::XMFLOAT3 Color = { 1.0f, 1.0f, 1.0f };
     float FalloffStart = 1.0f;
     float FalloffEnd = 10.0f;
+    float SourceRadius = 0.0f;
     float SpotPower = 64.0f;
     bool Active = true;
 };

@@ -30,6 +30,18 @@ ComPtr<ID3D12Resource> D3DUtil::CreateDefaultBuffer(ID3D12Device* device, ID3D12
 	return defaultBuffer;
 }
 
+ComPtr<ID3D12Resource> D3DUtil::CreateDefaultHeapBuffer(ID3D12Device* device, UINT64 size, D3D12_RESOURCE_FLAGS flags, D3D12_RESOURCE_STATES initialState)
+{
+	auto heapProps = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_DEFAULT);
+	auto desc = CD3DX12_RESOURCE_DESC::Buffer(size, flags);
+
+	ComPtr<ID3D12Resource> resource;
+
+	ThrowIfFailed(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, initialState, nullptr, IID_PPV_ARGS(&resource)));
+
+	return resource;
+}
+
 UINT D3DUtil::CalcConstantBufferSize(UINT byteSize)
 {
 	return (byteSize + 255) & ~255;

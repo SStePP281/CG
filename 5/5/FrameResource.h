@@ -114,16 +114,23 @@ struct TerrainConstant
     XMFLOAT4 LayerTile[TERRAIN_MAX_LAYERS / 4] = {};
 };
 
+enum class RtShadowMethod : UINT { Stochastic = 0, Filtered = 1 };
+
 struct RayTracingShadowConstant
 {
-    DirectX::XMFLOAT3 ToLight;
-    float LightDist;
+    XMFLOAT3 LightVec;
+    float LightSize;
 
-    float ConeTan;
-    UINT FrameIndex;
     float TMin;
-    UINT Pad;
+    UINT FrameIndex;
+    UINT RaysPerPixel;
+    float MaxDist;
+
+    UINT Method;         
+    float MaxFilterRadius;
+    XMFLOAT2 pad;
 };
+
 
 struct FrameResource
 {

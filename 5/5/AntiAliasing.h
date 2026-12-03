@@ -40,8 +40,8 @@ public:
 
     virtual AASettings::AAMode GetMode() const { return AASettings::AAMode::None; }
 
-    virtual bool  UsesJitter()   const { return false; }
-    virtual bool  UsesVelocity() const { return false; }
+    virtual bool UsesJitter()   const { return false; }
+    virtual bool UsesVelocity() const { return false; }
     virtual Resolution ComputeRenderResolution(AASettings& aaSettings, const Resolution& display) const { return display; }
 
     virtual void OnResize(GraphicsDevice& device, AASettings& aaSettings, const Resolution& display) = 0;

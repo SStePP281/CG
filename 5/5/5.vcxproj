@@ -159,6 +159,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClCompile Include="AtmosphereRenderer.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="RayTracing.cpp" />
+    <ClCompile Include="RayTracingShadow.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="D3DUtil.cpp" />
     <ClCompile Include="DeferredReleaseQueue.cpp" />
@@ -216,6 +217,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="AtmospherePanel.h" />
     <ClInclude Include="BLAS.h" />
     <ClInclude Include="Camera.h" />
+    <ClInclude Include="CascadeShadow.h" />
     <ClInclude Include="DeferredReleaseQueue.h" />
     <ClInclude Include="DemoScene.h" />
     <ClInclude Include="DescriptorHeapAllocator.h" />
@@ -234,8 +236,10 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="Octree.h" />
     <ClInclude Include="ProjectSettingsPanel.h" />
     <ClInclude Include="RayTracing.h" />
+    <ClInclude Include="RayTracingShadow.h" />
     <ClInclude Include="ShaderTypes.h" />
     <ClInclude Include="ShadowSettingsSection.h" />
+    <ClInclude Include="ShadowTechnique.h" />
     <ClInclude Include="ToneMapSettingsSection.h" />
     <ClInclude Include="ColorGradingSettingsSection.h" />
     <ClInclude Include="ExposureSettingsSection.h" />
@@ -354,6 +358,11 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Shaders\RayTracing\RtShadows.hlsl">
+      <FileType>Document</FileType>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Shaders\RayTracing\RtShadowFilter.hlsl">
       <FileType>Document</FileType>
     </None>
   </ItemGroup>

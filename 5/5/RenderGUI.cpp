@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <iostream>
 #include <Windows.h>
-#include "TestPanel.h"
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -60,7 +59,7 @@ RenderGUI::RenderGUI(HWND hwnd, GraphicsDevice& device, UINT frameCount) : _devi
 
 void RenderGUI::NewFrame()
 {
-    if(!_initialized || !commandList) { return; }
+    if (!_initialized) { return; }
 
     ImGui_ImplDX12_NewFrame();
     ImGui_ImplWin32_NewFrame();
@@ -114,15 +113,9 @@ void RenderGUI::DrawPanels()
     }
 }
 
-    if (ImGui::BeginMainMenuBar())
-    {
-        _manager->DrawMenuBar();
-        ImGui::EndMainMenuBar();
-    }
-
-    ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
-
-    _manager->Draw();
+void RenderGUI::Render(ID3D12GraphicsCommandList* commandList)
+{
+    if (!_initialized || !commandList) { return; }
 
     ImGui::Render();
 
@@ -133,17 +126,11 @@ bool RenderGUI::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     if (!_win32Initialized) { return false; }
 
-    return ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam ) != 0;
+    return ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam) != 0;
 }
 
 void RenderGUI::Shutdown()
 {
-    if (_manager)
-    {
-        _manager->Shutdown();
-        _manager = nullptr;
-    }
-
     if (_dx12Initialized)
     {
         ImGui_ImplDX12_Shutdown();

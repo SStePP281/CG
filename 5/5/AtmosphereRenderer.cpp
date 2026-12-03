@@ -23,6 +23,7 @@ void AtmosphereRenderer::Update(UploadBuffer<AtmosphereConstant>& cb)
 		float E = _data->SunIlluminance * fade;
 		_sun.Color = XMFLOAT3(_data->SunColor.x * T.x * E, _data->SunColor.y * T.y * E, _data->SunColor.z * T.z * E);
 		_sun.Active = fade > 0.0f;
+		_sun.SourceRadius = _data->SunRadius;
 		_hasSun = _sun.Active;
 
 		ac.SunDir = toSun;
@@ -41,7 +42,7 @@ void AtmosphereRenderer::Update(UploadBuffer<AtmosphereConstant>& cb)
 	else
 	{
 		ac.AtmFlags = 0;
-		ac.IBLIntensity = 0.0f;   // no IBL maps are bound without an atmosphere: the light pass must not read t6-t8
+		ac.IBLIntensity = 0.0f;
 	}
 
 	cb.CopyData(0, ac);

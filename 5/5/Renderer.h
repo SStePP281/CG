@@ -32,7 +32,6 @@
 #include "ShaderTypes.h"
 #include "ModelParse.h"
 #include "GBuffer.h"
-#include "ShadowMap.h"
 #include "PostProcessRenderer.h"
 #include "TerrainRenderer.h"
 #include "AtmosphereRenderer.h"
@@ -50,11 +49,14 @@
 #include "World.h"
 #include "Octree.h"
 #include "RenderView.h"
-#include "RayTracing.h"
+#include "ShadowTechnique.h"
 
 class TAA; 
 class DLAA;
 class NoAA;
+
+class CascadeShadow;
+class RayTracingShadow;
 
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
@@ -121,7 +123,7 @@ private:
     void UpdateMaterialCBs(const GameTimer& gt);
     void UpdateMainPassCB(const GameTimer& gt);
     void UpdateLightSB(const GameTimer& gt);
-    void UpdateShadowCB(const GameTimer& gt);
+   /* void UpdateShadowCB(const GameTimer& gt);*/
     void UpdateTerrainCB(const GameTimer& gt);
     void UpdateInstanceData(const GameTimer& gt);
 
@@ -148,7 +150,10 @@ private:
 private:
     std::array<const CD3DX12_STATIC_SAMPLER_DESC, 7> GetStaticSamplers();
 
+    bool CanImplementRayTracing();
+
     AntiAliasing* GetAAByMode(AASettings::AAMode mode);
+    ShadowTechnique* GetShadowTechniqueByMode(ShadowMode mode);
 
 private:
     Window* _window;
@@ -184,7 +189,7 @@ private:
 
     ComPtr<ID3D12RootSignature> _rootSignatureGBuffer = nullptr;
     ComPtr<ID3D12RootSignature> _rootSignatureLightPass = nullptr;
-    ComPtr<ID3D12RootSignature> _rootSignatureShadowPass = nullptr;
+    //ComPtr<ID3D12RootSignature> _rootSignatureShadowPass = nullptr;
     ComPtr<ID3D12RootSignature> _rootSignatureTerrainPass = nullptr;
 
     std::vector<std::unique_ptr<RenderItem>> _allRitems;
@@ -199,13 +204,13 @@ private:
     PassConstants _mainPassCB;
 
     std::unique_ptr<GBuffer> _gBuffer;
-    std::unique_ptr<ShadowMap> _shadowMap;
+    //std::unique_ptr<ShadowMap> _shadowMap;
     std::unique_ptr<AtmosphereRenderer> _atmosphere;
     std::unique_ptr<TerrainRenderer> _terrain;
     std::unique_ptr<VelocityBuffers> _velocityBuffer;
     std::unique_ptr<PostProcessRenderer> _postProcess;
     std::unique_ptr<NGXManager> _ngxManager;
-    std::unique_ptr<RayTracing> _rayTracing;
+    //std::unique_ptr<RayTracing> _rayTracing;
 
     UINT _terrainShadowCBOffset = 0;
 
@@ -213,6 +218,10 @@ private:
     std::unique_ptr<NoAA> _noAA;
     std::unique_ptr<TAA> _TAA;
     std::unique_ptr<DLAA> _DLAA;
+
+    ShadowTechnique* _currentShadow = nullptr;
+    std::unique_ptr<CascadeShadow> _cascadeShadow;
+    std::unique_ptr<RayTracingShadow> _rtShadow;
 
 private:
     ViewFlags _view;

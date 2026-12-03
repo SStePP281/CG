@@ -48,14 +48,27 @@ struct DisplaySettings
 
 struct ShadowSettings
 {
-	bool EnableShadow = true;
-	bool EnableTerrainShadow = false;
+	enum class ShadowMode { None, CascadedShadowMap, RayTraced };
 
+	ShadowMode Mode = ShadowMode::CascadedShadowMap;
+
+	//CascadedShadowMa
+	bool EnableTerrainShadow = false;
 	UINT ShadowTextureSize = 2048;
 
 	bool operator==(const ShadowSettings& other) const
 	{
-		return ShadowTextureSize == other.ShadowTextureSize && EnableShadow == other.EnableShadow && EnableTerrainShadow == other.EnableTerrainShadow;
+		if (Mode == other.Mode)
+		{
+			switch (Mode)
+			{
+			case ShadowMode::None: return true;
+			case ShadowMode::CascadedShadowMap: return ShadowTextureSize == other.ShadowTextureSize && EnableTerrainShadow == other.EnableTerrainShadow;
+			case ShadowMode::RayTraced: return true;
+			}
+		}
+		
+		return false;
 	}
 
 	bool operator!=(const ShadowSettings& other) const

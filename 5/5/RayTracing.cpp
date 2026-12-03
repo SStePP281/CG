@@ -6,49 +6,21 @@
 #include <dxcapi.h>
 #include "PathManager.h"
 
-bool RayTracing::CanImplementTechnology(GraphicsDevice& device)
-{
-	ComPtr<ID3D12Device5> device5;
-	if (FAILED(device.Device()->QueryInterface(IID_PPV_ARGS(&device5))))
-	{
-		throw std::runtime_error("ID3D12Device5 not supported (old Windows / driver)");
-		return false;
-	}
-
-	ComPtr<ID3D12GraphicsCommandList4> cmdList4;
-	if (FAILED(device.CommandList()->QueryInterface(IID_PPV_ARGS(&cmdList4))))
-	{
-		throw std::runtime_error("ID3D12GraphicsCommandList4 not supported");
-		return false;
-	}
-
-	D3D12_FEATURE_DATA_D3D12_OPTIONS5 opt5 = {};
-	HRESULT hr = device5->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &opt5, sizeof(opt5));
-
-	if (FAILED(hr) || opt5.RaytracingTier < D3D12_RAYTRACING_TIER_1_0)
-	{
-		throw std::runtime_error("DXR not supported");
-		return false;
-	}
-
-	return true;
-}
-
 RayTracing::RayTracing(GraphicsDevice& device, Resolution& renderRes) : _renderRes(renderRes)
 {
-	_shadowSrvUav = device.Srv().Allocate(2);
+    _maskViews = device.Srv().Allocate(MASK_COUNT * 2);
 
-	BuildResources(device.Device(), renderRes);
-	BuildViews(device.Device());
+    BuildResources(device.Device(), renderRes);
+    BuildViews(device.Device());
 
-	BuildRootSignature(device.Device());
-	BuildPSO(device.Device());
+    BuildShadowPipline(device.Device());
+    BuildFilterPipeline(device.Device());
 }
 
 void RayTracing::OnResize(GraphicsDevice& device, Resolution& renderRes)
 {
-    device.Release().Push(std::move(_shadowMask));
-    _shadowSrvUav = device.ReallocateSrv(_shadowSrvUav);
+    for (auto& m : _mask) { device.Release().Push(std::move(m)); }
+    _maskViews = device.ReallocateSrv(_maskViews);
 
     _renderRes = renderRes;
 
@@ -180,6 +152,24 @@ void RayTracing::BuildTlas(GraphicsDevice& device, World& world, AssetManager& a
     BuildTlasAccelerationStructure(device, tlasSB->GpuAddress(), static_cast<UINT>(instances.size()));
 }
 
+void RayTracing::UpdateShadowConstant(GraphicsDevice& device, UploadBuffer<RayTracingShadowConstant>& buffer, const LightObject* Sun)
+{
+    _rtShadowConstant = RayTracingShadowConstant();
+
+    XMVECTOR toLight = XMVectorNegate(XMVector3Normalize(XMLoadFloat3(&Sun->Direction)));
+    XMStoreFloat3(&_rtShadowConstant.LightVec, toLight);
+
+    _rtShadowConstant.LightSize = tanf(XMConvertToRadians(Sun->SourceRadius));
+    _rtShadowConstant.MaxDist = 1000.0f;
+    _rtShadowConstant.TMin = 1e-3f;
+    _rtShadowConstant.FrameIndex = device.FrameIndex();
+    _rtShadowConstant.RaysPerPixel = 2;
+    _rtShadowConstant.MaxFilterRadius = 24.0f;
+    _rtShadowConstant.Method = (UINT)RtShadowMethod::Filtered;
+
+    buffer.CopyData(0, _rtShadowConstant);
+}
+
 void RayTracing::DispatchShadows(GraphicsDevice& device, D3D12_GPU_VIRTUAL_ADDRESS passCb, D3D12_GPU_VIRTUAL_ADDRESS rtShadowCb, ID3D12Resource* depth, DescriptorRange depthSrv)
 {
     const auto d = _shaderTable->GetDesc();
@@ -190,16 +180,21 @@ void RayTracing::DispatchShadows(GraphicsDevice& device, D3D12_GPU_VIRTUAL_ADDRE
     ComPtr<ID3D12GraphicsCommandList4> cl;
     ThrowIfFailed(device.CommandList()->QueryInterface(IID_PPV_ARGS(&cl)));
 
-    auto shadowToUAV = CD3DX12_RESOURCE_BARRIER::Transition(_shadowMask.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    cl->ResourceBarrier(1, &shadowToUAV);
+    auto Tr = [&](ID3D12Resource* r, D3D12_RESOURCE_STATES from, D3D12_RESOURCE_STATES to)
+        {
+            auto b = CD3DX12_RESOURCE_BARRIER::Transition(r, from, to);
+            cl->ResourceBarrier(1, &b);
+        };
 
-    auto depthToRead = CD3DX12_RESOURCE_BARRIER::Transition(depth, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_DEPTH_READ, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-    cl->ResourceBarrier(1, &depthToRead);
+    const auto UAV = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
 
-    cl->SetComputeRootSignature(_rootSignature.Get());
+    Tr(_mask[MASK_RAW].Get(), MASK_SRV_STATE, UAV);
+    Tr(depth, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_DEPTH_READ, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+
+    cl->SetComputeRootSignature(_shadowRootSignature.Get());
     cl->SetComputeRootShaderResourceView(0, _tlas.Result->GetGPUVirtualAddress());
     cl->SetComputeRootDescriptorTable(1, depthSrv.Gpu());
-    cl->SetComputeRootDescriptorTable(2, _shadowSrvUav.Gpu(1));
+    cl->SetComputeRootDescriptorTable(2, _maskViews.Gpu(MaskUavIdx(MASK_RAW)));
     cl->SetComputeRootConstantBufferView(3, passCb);
     cl->SetComputeRootConstantBufferView(4, rtShadowCb);
 
@@ -218,14 +213,55 @@ void RayTracing::DispatchShadows(GraphicsDevice& device, D3D12_GPU_VIRTUAL_ADDRE
     rays.Height = _renderRes.Height;
     rays.Depth = 1;
 
-    cl->SetPipelineState1(_rtpso.Get());
+    cl->SetPipelineState1(_shadowRtPso.Get());
     cl->DispatchRays(&rays);
 
-    auto shadowToRead = CD3DX12_RESOURCE_BARRIER::Transition(_shadowMask.Get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    cl->ResourceBarrier(1, &shadowToRead);
+    Tr(_mask[MASK_RAW].Get(), UAV, MASK_SRV_STATE);
 
-    auto depthToOut = CD3DX12_RESOURCE_BARRIER::Transition(depth, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_DEPTH_READ);
-    cl->ResourceBarrier(1, &depthToOut);
+    if (_rtShadowConstant.Method == static_cast<UINT>(RtShadowMethod::Filtered))
+    {
+        struct FilterConstants
+        {
+            float LightSize;
+            float MaxRadius;
+            float DepthTol;
+            int   Dilate;
+            UINT  Width, Height;
+            UINT  pad[2];
+        } fc = {};
+
+        fc.LightSize = _rtShadowConstant.LightSize;
+        fc.MaxRadius = _rtShadowConstant.MaxFilterRadius;
+        fc.DepthTol = 0.02f;
+        fc.Dilate = 16;
+        fc.Width = _renderRes.Width;
+        fc.Height = _renderRes.Height;
+
+        cl->SetComputeRootSignature(_filterRootSig.Get());
+        cl->SetComputeRootConstantBufferView(0, passCb);
+        cl->SetComputeRoot32BitConstants(1, 8, &fc, 0);
+        cl->SetComputeRootDescriptorTable(3, depthSrv.Gpu());
+
+        const UINT gx = (_renderRes.Width + 7) / 8;
+        const UINT gy = (_renderRes.Height + 7) / 8;
+
+        auto Pass = [&](int pso, MaskId in, MaskId out)
+            {
+                Tr(_mask[out].Get(), MASK_SRV_STATE, UAV);
+                cl->SetPipelineState(_filterPso[pso].Get());
+                cl->SetComputeRootDescriptorTable(2, _maskViews.Gpu(MaskSrvIdx(in)));
+                cl->SetComputeRootDescriptorTable(4, _maskViews.Gpu(MaskUavIdx(out)));
+                cl->Dispatch(gx, gy, 1);
+                Tr(_mask[out].Get(), UAV, MASK_SRV_STATE);
+            };
+
+        Pass(0, MASK_RAW, MASK_A); // DilateH
+        Pass(1, MASK_A, MASK_B);   // DilateV
+        Pass(2, MASK_B, MASK_A);   // BlurH
+        Pass(3, MASK_A, MASK_RAW); // BlurV
+    }
+
+    Tr(depth, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_DEPTH_READ);
 }
 
 ComPtr<ID3D12Resource> RayTracing::CreateBufferResources(ID3D12Device* device, UINT64 size, D3D12_RESOURCE_FLAGS flags, D3D12_RESOURCE_STATES initialState)
@@ -305,109 +341,172 @@ void RayTracing::BuildResources(ID3D12Device* device, Resolution& renderRes)
     resDesc.Height = renderRes.Height;
     resDesc.DepthOrArraySize = 1;
     resDesc.MipLevels = 1;
-    resDesc.Format = DXGI_FORMAT_R8_UNORM;
+    resDesc.Format = DXGI_FORMAT_R16G16_FLOAT;
     resDesc.SampleDesc.Count = 1;
     resDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
     resDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
 
-    ThrowIfFailed(device->CreateCommittedResource(&heapProp, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(&_shadowMask)));
+    for (auto& m : _mask)
+    {
+        ThrowIfFailed(device->CreateCommittedResource(&heapProp, D3D12_HEAP_FLAG_NONE, &resDesc, MASK_SRV_STATE, nullptr, IID_PPV_ARGS(&m)));
+    }
 }
 
 void RayTracing::BuildViews(ID3D12Device* device)
 {
     D3D12_SHADER_RESOURCE_VIEW_DESC srv = {};
-    srv.Format = DXGI_FORMAT_R8_UNORM;
+    srv.Format = DXGI_FORMAT_R16G16_FLOAT;
     srv.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srv.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     srv.Texture2D.MipLevels = 1;
-    device->CreateShaderResourceView(_shadowMask.Get(), &srv, _shadowSrvUav.Cpu(0));
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uav = {};
-    uav.Format = DXGI_FORMAT_R8_UNORM;
+    uav.Format = DXGI_FORMAT_R16G16_FLOAT;
     uav.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
-    device->CreateUnorderedAccessView(_shadowMask.Get(), nullptr, &uav, _shadowSrvUav.Cpu(1));
+
+    for (UINT i = 0; i < MASK_COUNT; ++i)
+    {
+        device->CreateShaderResourceView(_mask[i].Get(), &srv, _maskViews.Cpu(MaskSrvIdx(i)));
+        device->CreateUnorderedAccessView(_mask[i].Get(), nullptr, &uav, _maskViews.Cpu(MaskUavIdx(i)));
+    }
 }
 
-void RayTracing::BuildRootSignature(ID3D12Device* device)
+void RayTracing::BuildShadowPipline(ID3D12Device* device)
 {
-    CD3DX12_DESCRIPTOR_RANGE depthRange;
-    depthRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1);   // t1
-
-    CD3DX12_DESCRIPTOR_RANGE maskRange;
-    maskRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 0);    // u0
-
-    CD3DX12_ROOT_PARAMETER params[5];
-    params[0].InitAsShaderResourceView(0);
-    params[1].InitAsDescriptorTable(1, &depthRange);
-    params[2].InitAsDescriptorTable(1, &maskRange);
-    params[3].InitAsConstantBufferView(0);
-    params[4].InitAsConstantBufferView(1);
-
-    CD3DX12_ROOT_SIGNATURE_DESC desc(5, params, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_NONE);
-
-    ComPtr<ID3DBlob> serializedRootSig = nullptr;
-    ComPtr<ID3DBlob> errorBlob = nullptr;
-    HRESULT hr = D3D12SerializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, serializedRootSig.GetAddressOf(), errorBlob.GetAddressOf());
-
-    if (errorBlob != nullptr)
     {
-        OutputDebugStringA((char*)errorBlob->GetBufferPointer());
+        CD3DX12_DESCRIPTOR_RANGE depthRange;
+        depthRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1);   // t1
+
+        CD3DX12_DESCRIPTOR_RANGE maskRange;
+        maskRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 0);    // u0
+
+        CD3DX12_ROOT_PARAMETER params[5];
+        params[0].InitAsShaderResourceView(0);
+        params[1].InitAsDescriptorTable(1, &depthRange);
+        params[2].InitAsDescriptorTable(1, &maskRange);
+        params[3].InitAsConstantBufferView(0);
+        params[4].InitAsConstantBufferView(1);
+
+        CD3DX12_ROOT_SIGNATURE_DESC desc(5, params, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_NONE);
+
+        ComPtr<ID3DBlob> serializedRootSig = nullptr;
+        ComPtr<ID3DBlob> errorBlob = nullptr;
+        HRESULT hr = D3D12SerializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, serializedRootSig.GetAddressOf(), errorBlob.GetAddressOf());
+
+        if (errorBlob != nullptr)
+        {
+            OutputDebugStringA((char*)errorBlob->GetBufferPointer());
+        }
+
+        ThrowIfFailed(hr);
+        ThrowIfFailed(device->CreateRootSignature(0, serializedRootSig->GetBufferPointer(), serializedRootSig->GetBufferSize(), IID_PPV_ARGS(&_shadowRootSignature)));
     }
 
-    ThrowIfFailed(hr);
-    ThrowIfFailed(device->CreateRootSignature(0, serializedRootSig->GetBufferPointer(), serializedRootSig->GetBufferSize(), IID_PPV_ARGS(&_rootSignature)));
+    {
+        ComPtr<ID3D12Device5> device5;
+        ThrowIfFailed(device->QueryInterface(IID_PPV_ARGS(&device5)));
+
+        ComPtr<IDxcBlob> lib = D3DUtil::CompileRtLibrary(LOCAL_PATH_W + L"Shaders/RayTracing/RtShadows.hlsl", LOCAL_PATH_W + L"Shaders");
+
+        CD3DX12_STATE_OBJECT_DESC so(D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE);
+
+        auto* dxil = so.CreateSubobject<CD3DX12_DXIL_LIBRARY_SUBOBJECT>();
+        D3D12_SHADER_BYTECODE bytecode = { lib->GetBufferPointer(), lib->GetBufferSize() };
+        dxil->SetDXILLibrary(&bytecode);
+
+        auto* shaderCfg = so.CreateSubobject<CD3DX12_RAYTRACING_SHADER_CONFIG_SUBOBJECT>();
+        shaderCfg->Config(2 * sizeof(float), 2 * sizeof(float));
+
+        auto* rs = so.CreateSubobject<CD3DX12_GLOBAL_ROOT_SIGNATURE_SUBOBJECT>();
+        rs->SetRootSignature(_shadowRootSignature.Get());
+
+        auto* pipeCfg = so.CreateSubobject<CD3DX12_RAYTRACING_PIPELINE_CONFIG_SUBOBJECT>();
+        pipeCfg->Config(1);
+
+        auto* hitGroup = so.CreateSubobject<CD3DX12_HIT_GROUP_SUBOBJECT>();
+        hitGroup->SetClosestHitShaderImport(L"ShadowHit");
+        hitGroup->SetHitGroupExport(L"ShadowHitGroup");
+        hitGroup->SetHitGroupType(D3D12_HIT_GROUP_TYPE_TRIANGLES);
+
+        ThrowIfFailed(device5->CreateStateObject(so, IID_PPV_ARGS(&_shadowRtPso)));
+
+        ComPtr<ID3D12StateObjectProperties> props;
+        ThrowIfFailed(_shadowRtPso.As(&props));
+
+        D3D12_HEAP_PROPERTIES heap = {};
+        heap.Type = D3D12_HEAP_TYPE_UPLOAD;
+
+        D3D12_RESOURCE_DESC bd = {};
+        bd.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+        bd.Width = TABLE_SIZE;
+        bd.Height = 1;
+        bd.DepthOrArraySize = 1;
+        bd.MipLevels = 1;
+        bd.Format = DXGI_FORMAT_UNKNOWN;
+        bd.SampleDesc.Count = 1;
+        bd.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+
+        ThrowIfFailed(device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &bd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&_shaderTable)));
+
+        void* rayGenId = props->GetShaderIdentifier(L"ShadowRayGen");
+        void* missId = props->GetShaderIdentifier(L"ShadowMiss");
+        void* hitId = props->GetShaderIdentifier(L"ShadowHitGroup");
+        if (!rayGenId || !missId || !hitId) { throw std::runtime_error("RT: shader identifier not found"); }
+
+        uint8_t* mapped = nullptr;
+        ThrowIfFailed(_shaderTable->Map(0, nullptr, reinterpret_cast<void**>(&mapped)));
+        std::memset(mapped, 0, TABLE_SIZE);
+        std::memcpy(mapped + 0 * RECORD_STRIDE, rayGenId, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);  // RayGen
+        std::memcpy(mapped + 1 * RECORD_STRIDE, missId, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);  // Miss
+        std::memcpy(mapped + 2 * RECORD_STRIDE, hitId, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);  // HitGroup
+        _shaderTable->Unmap(0, nullptr);
+    }
 }
 
-void RayTracing::BuildPSO(ID3D12Device* device)
+void RayTracing::BuildFilterPipeline(ID3D12Device* device)
 {
-    ComPtr<ID3D12Device5> device5;
-    ThrowIfFailed(device->QueryInterface(IID_PPV_ARGS(&device5)));
+    {
+        CD3DX12_DESCRIPTOR_RANGE inRange;
+        inRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);  // t0
 
-    ComPtr<IDxcBlob> lib = D3DUtil::CompileRtLibrary(LOCAL_PATH_W + L"Shaders/RayTracing/RtShadows.hlsl", LOCAL_PATH_W + L"Shaders");
+        CD3DX12_DESCRIPTOR_RANGE depthRange;
+        depthRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1); // t1
 
-    CD3DX12_STATE_OBJECT_DESC so(D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE);
+        CD3DX12_DESCRIPTOR_RANGE outRange;
+        outRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 0);  // u0
 
-    auto* dxil = so.CreateSubobject<CD3DX12_DXIL_LIBRARY_SUBOBJECT>();
-    D3D12_SHADER_BYTECODE bytecode = { lib->GetBufferPointer(), lib->GetBufferSize() };
-    dxil->SetDXILLibrary(&bytecode);
+        CD3DX12_ROOT_PARAMETER params[5];
+        params[0].InitAsConstantBufferView(0);          // pass CB (b0)
+        params[1].InitAsConstants(8, 1);                // b1: FilterConstants
+        params[2].InitAsDescriptorTable(1, &inRange);
+        params[3].InitAsDescriptorTable(1, &depthRange);
+        params[4].InitAsDescriptorTable(1, &outRange);
 
-    auto* shaderCfg = so.CreateSubobject<CD3DX12_RAYTRACING_SHADER_CONFIG_SUBOBJECT>();
-    shaderCfg->Config(sizeof(float), 2 * sizeof(float));
+        CD3DX12_ROOT_SIGNATURE_DESC desc(5, params, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_NONE);
 
-    auto* rs = so.CreateSubobject<CD3DX12_GLOBAL_ROOT_SIGNATURE_SUBOBJECT>();
-    rs->SetRootSignature(_rootSignature.Get());
+        ComPtr<ID3DBlob> serializedRootSig = nullptr;
+        ComPtr<ID3DBlob> errorBlob = nullptr;
+        HRESULT hr = D3D12SerializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, serializedRootSig.GetAddressOf(), errorBlob.GetAddressOf());
 
-    auto* pipeCfg = so.CreateSubobject<CD3DX12_RAYTRACING_PIPELINE_CONFIG_SUBOBJECT>();
-    pipeCfg->Config(1);
+        if (errorBlob != nullptr)
+        {
+            OutputDebugStringA((char*)errorBlob->GetBufferPointer());
+        }
 
-    ThrowIfFailed(device5->CreateStateObject(so, IID_PPV_ARGS(&_rtpso)));
+        ThrowIfFailed(hr);
+        ThrowIfFailed(device->CreateRootSignature(0, serializedRootSig->GetBufferPointer(), serializedRootSig->GetBufferSize(), IID_PPV_ARGS(&_filterRootSig)));
+    }
 
-    ComPtr<ID3D12StateObjectProperties> props;
-    ThrowIfFailed(_rtpso.As(&props));
+    {
+        static const char* entries[4] = { "DilateH", "DilateV", "BlurH", "BlurV" };
+        for (int i = 0; i < 4; ++i)
+        {
+            ComPtr<ID3DBlob> cs = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/RayTracing/RtShadowFilter.hlsl", nullptr, entries[i], "cs_5_1");
 
-    D3D12_HEAP_PROPERTIES heap = {};
-    heap.Type = D3D12_HEAP_TYPE_UPLOAD;
-
-    D3D12_RESOURCE_DESC bd = {};
-    bd.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    bd.Width = TABLE_SIZE;
-    bd.Height = 1;
-    bd.DepthOrArraySize = 1;
-    bd.MipLevels = 1;
-    bd.Format = DXGI_FORMAT_UNKNOWN;
-    bd.SampleDesc.Count = 1;
-    bd.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-
-    ThrowIfFailed(device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &bd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&_shaderTable)));
-
-    void* rayGenId = props->GetShaderIdentifier(L"ShadowRayGen");
-    void* missId = props->GetShaderIdentifier(L"ShadowMiss");
-    if (!rayGenId || !missId) { throw std::runtime_error("RT: shader identifier not found"); }
-
-    uint8_t* mapped = nullptr;
-    ThrowIfFailed(_shaderTable->Map(0, nullptr, reinterpret_cast<void**>(&mapped)));
-    std::memset(mapped, 0, TABLE_SIZE);                                                        // RayGen
-    std::memcpy(mapped + 0 * RECORD_STRIDE, rayGenId, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);  // Miss
-    std::memcpy(mapped + 1 * RECORD_STRIDE, missId, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);    // HitGroup
-    _shaderTable->Unmap(0, nullptr);
+            D3D12_COMPUTE_PIPELINE_STATE_DESC pso = {};
+            pso.pRootSignature = _filterRootSig.Get();
+            pso.CS = { cs->GetBufferPointer(), cs->GetBufferSize() };
+            ThrowIfFailed(device->CreateComputePipelineState(&pso, IID_PPV_ARGS(&_filterPso[i])));
+        }
+    }
 }

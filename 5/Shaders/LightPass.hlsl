@@ -19,7 +19,7 @@ Texture2D gBrdfLut : register(t8);
 Texture2D gVelocity : register(t9);
 Texture2D gExposureEV100 : register(t10);
 
-Texture2D<float> gRtShadow : register(t11);
+Texture2D<float2> gRtShadow : register(t11);
 
 SamplerState gsamPointWrap : register(s0);
 SamplerState gsamPointClamp : register(s1);
@@ -33,7 +33,7 @@ cbuffer cbLightInfo : register(b1)
     uint gLightCount;
     uint gShadowsEnabled;
     uint gRtShadowEnabled;
-    int pad;
+    uint gRtShadowLight;
 };
 
 struct VSOut
@@ -43,7 +43,7 @@ struct VSOut
 };
 
 float3 CalculatePBRLighting(float3 N, float3 V, float3 posW, Material mat, float shadowFactor)
-{
+{    
     float3 Lo = float3(0.0f, 0.0f, 0.0f);
 
     for (uint i = 0; i < gLightCount; ++i)
@@ -52,7 +52,8 @@ float3 CalculatePBRLighting(float3 N, float3 V, float3 posW, Material mat, float
 
         if (L.LightType == LIGHT_TYPE_DIRECTION)
         {
-            Lo += ComputeDirectionalLight(L, mat, N, V) * shadowFactor;
+            Lo += ComputeDirectionalLight(L, mat, N, V) * ((gRtShadowEnabled && i != gRtShadowLight) ? 1.0f : shadowFactor);
+
         }
         else if (L.LightType == LIGHT_TYPE_POINT)
         {
