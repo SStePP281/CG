@@ -48,33 +48,43 @@ struct DisplaySettings
 
 struct ShadowSettings
 {
-	enum class ShadowMode { None, CascadedShadowMap, RayTraced };
+	enum class ShadowMode : UINT { None = 0, CascadedShadowMap = 1, RayTraced = 2 };
+	enum class RtShadowMethod : UINT { Stochastic = 0, Filtered = 1 };
 
 	ShadowMode Mode = ShadowMode::CascadedShadowMap;
 
-	//CascadedShadowMa
-	bool EnableTerrainShadow = false;
+	// Cascaded
 	UINT ShadowTextureSize = 2048;
+	bool EnableTerrainShadow = false;
+	float CascadeSplits[3] = { 50.0f, 200.0f, 1000.0f };
+	float DepthBias = 0.001f;
 
-	bool operator==(const ShadowSettings& other) const
+	// RayTraced
+	bool RtAvailable = false;
+	RtShadowMethod RtMethod = RtShadowMethod::Filtered;
+	UINT RtRaysPerPixel = 2;
+	float RtMaxFilterRadius = 24.0f;
+	float RtDepthTolerance = 0.02f;
+	int RtDilateRadius = 16;            
+	float RtTMin = 1e-3f;
+
+	bool operator==(const ShadowSettings& o) const
 	{
-		if (Mode == other.Mode)
+		if (Mode != o.Mode) { return false; }
+		switch (Mode)
 		{
-			switch (Mode)
-			{
-			case ShadowMode::None: return true;
-			case ShadowMode::CascadedShadowMap: return ShadowTextureSize == other.ShadowTextureSize && EnableTerrainShadow == other.EnableTerrainShadow;
-			case ShadowMode::RayTraced: return true;
-			}
+		case ShadowMode::None: return true;
+		case ShadowMode::CascadedShadowMap:
+			return ShadowTextureSize == o.ShadowTextureSize && EnableTerrainShadow == o.EnableTerrainShadow
+				&& DepthBias == o.DepthBias
+				&& CascadeSplits[0] == o.CascadeSplits[0] && CascadeSplits[1] == o.CascadeSplits[1] && CascadeSplits[2] == o.CascadeSplits[2];
+		case ShadowMode::RayTraced:
+			return RtMethod == o.RtMethod && RtRaysPerPixel == o.RtRaysPerPixel && RtMaxFilterRadius == o.RtMaxFilterRadius
+				&& RtDepthTolerance == o.RtDepthTolerance && RtDilateRadius == o.RtDilateRadius && RtTMin == o.RtTMin;
 		}
-		
 		return false;
 	}
-
-	bool operator!=(const ShadowSettings& other) const
-	{
-		return !(*this == other);
-	}
+	bool operator!=(const ShadowSettings& o) const { return !(*this == o); }
 };
 
 struct AASettings

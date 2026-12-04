@@ -158,6 +158,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClCompile Include="AtmosphereData.cpp" />
     <ClCompile Include="AtmosphereRenderer.cpp" />
     <ClCompile Include="Camera.cpp" />
+    <ClCompile Include="CascadeShadow.cpp" />
     <ClCompile Include="RayTracing.cpp" />
     <ClCompile Include="RayTracingShadow.cpp" />
     <ClCompile Include="Renderer.cpp" />
@@ -182,7 +183,6 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClCompile Include="AutoExposure.cpp" />
     <ClCompile Include="Bloom.cpp" />
     <ClCompile Include="RenderGUI.cpp" />
-    <ClCompile Include="ShadowMap.cpp" />
     <ClCompile Include="TAA.cpp" />
     <ClCompile Include="TerrainRenderer.cpp" />
     <ClCompile Include="TerrainData.cpp" />
@@ -278,7 +278,6 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="Bloom.h" />
     <ClInclude Include="PostProcessEffect.h" />
     <ClInclude Include="ToneMapEffect.h" />
-    <ClInclude Include="ShadowMap.h" />
     <ClInclude Include="TerrainRenderer.h" />
     <ClInclude Include="Texture.h" />
     <ClInclude Include="TextureManager.h" />

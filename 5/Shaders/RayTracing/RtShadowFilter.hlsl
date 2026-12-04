@@ -1,8 +1,8 @@
 #include "Common.hlsli"
 
-Texture2D<float2> gIn : register(t0);
+Texture2DArray<float2> gIn : register(t0);
 Texture2D<float> gDepth : register(t1);
-RWTexture2D<float2> gOut : register(u0);
+RWTexture2DArray<float2> gOut : register(u0);
 
 cbuffer cbFilter : register(b1)
 {
@@ -27,14 +27,14 @@ float ViewZ(int2 p)
 
 float2 Dilate(int2 c, int2 axis)
 {
-    float2 s = gIn[c];
+    float2 s = gIn[uint3(c, 0)];
     float zc = ViewZ(c);
     float h = s.y;
     for (int i = -gDilate; i <= gDilate; ++i)
     {
         int2 q = clamp(c + axis * i, int2(0, 0), int2(gDim) - 1);
         if (abs(ViewZ(q) - zc) < gDepthTol * zc)
-            h = min(h, gIn[q].y);
+            h = min(h, gIn[uint3(q, 0)].y);
     }
     return float2(s.x, h);
 }
@@ -44,7 +44,7 @@ void DilateH(uint3 id : SV_DispatchThreadID)
 {
     if (all(id.xy < gDim))
     {
-        gOut[id.xy] = Dilate(int2(id.xy), int2(1, 0));
+        gOut[uint3(id.xy, 0)] = Dilate(int2(id.xy), int2(1, 0));
     }
 }
 
@@ -67,12 +67,12 @@ void DilateV(uint3 id : SV_DispatchThreadID)
         radiusPx = min(rWorld * pxPerUnit, gMaxRadius);
     }
     
-    gOut[id.xy] = float2(d.x, radiusPx);
+    gOut[uint3(id.xy, 0)] = float2(d.x, radiusPx);
 }
 
 float2 Blur(int2 c, int2 axis)
 {
-    float2 s = gIn[c];
+    float2 s = gIn[uint3(c, 0)];
     float r = s.y;
     if (r < 0.5)
         return s;
@@ -97,7 +97,7 @@ float2 Blur(int2 c, int2 axis)
             continue;
 
         float w = exp(-0.5 * (i * i) / (sigma * sigma));
-        sum += gIn[q].x * w;
+        sum += gIn[uint3(q, 0)].x * w;
         wsum += w;
     }
     return float2(sum / max(wsum, 1e-5), r);
@@ -108,7 +108,7 @@ void BlurH(uint3 id : SV_DispatchThreadID)
 {
     if (all(id.xy < gDim))
     {
-        gOut[id.xy] = Blur(int2(id.xy), int2(1, 0));
+        gOut[uint3(id.xy, 0)] = Blur(int2(id.xy), int2(1, 0));
     }
 }
 
@@ -117,6 +117,6 @@ void BlurV(uint3 id : SV_DispatchThreadID)
 {
     if (all(id.xy < gDim))
     {
-        gOut[id.xy] = Blur(int2(id.xy), int2(0, 1));
+        gOut[uint3(id.xy, 0)] = Blur(int2(id.xy), int2(0, 1));
     }
 }

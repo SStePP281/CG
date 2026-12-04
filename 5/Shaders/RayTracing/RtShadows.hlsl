@@ -7,7 +7,7 @@ static const float NO_HIT = 65000.0;
 
 RaytracingAccelerationStructure gScene : register(t0);
 Texture2D<float> gDepth : register(t1);
-RWTexture2D<float2> gShadow : register(u0);
+RWTexture2DArray<float2> gShadow : register(u0);
 
 cbuffer cbRtShadow : register(b1)
 {
@@ -67,7 +67,7 @@ void ShadowRayGen()
     float depth = gDepth[px];
     if (depth >= 1.0)
     {
-        gShadow[px] = float2(1.0, NO_HIT);
+        gShadow[uint3(px, 0)] = float2(1.0, NO_HIT);
         return;
     }
 
@@ -102,8 +102,8 @@ void ShadowRayGen()
                     TraceRay(gScene, RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_CLOSEST_HIT_SHADER, 0xFF, 0, 1, 0, ray, p);
                     vis += p.visible;
                 }
-                gShadow[px] = float2(vis / n, NO_HIT);
-        }
+                gShadow[uint3(px, 0)] = float2(vis / n, NO_HIT);
+            }
         
         case FILTERED_METHOD:
         {
@@ -112,7 +112,7 @@ void ShadowRayGen()
                 p.visible = 0;
                 p.hitT = NO_HIT;
                 TraceRay(gScene, RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH, 0xFF, 0, 1, 0, ray, p);
-                gShadow[px] = float2(p.visible, min(p.hitT, NO_HIT));
+                gShadow[uint3(px, 0)] = float2(p.visible, min(p.hitT, NO_HIT));
             }
     }
 }

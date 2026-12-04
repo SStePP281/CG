@@ -22,6 +22,7 @@
 #include "TAA.h"
 #include "DLAA.h"
 
+#include "NoShadow.h"
 #include "CascadeShadow.h"
 #include "RayTracingShadow.h"
 
@@ -31,7 +32,20 @@ using namespace DirectX;
 
 namespace LightPassRoot
 {
-	enum : UINT { GBuffer, Lights, Pass, LightInfo, Shadow, Atmosphere, ShadowMap, IBL, Velocity, Exposure, RtShadow, Count };
+	enum : UINT
+	{
+		GBuffer,
+		Lights,
+		Pass,
+		LightInfo,
+		ShadowCB,
+		Atmosphere,
+		IBL,
+		Velocity,
+		Exposure,
+		Shadow,
+		Count
+	};
 }
 
 Renderer::Renderer(Window& window, Input& input, AssetManager& assets, World& world, GraphicsDevice& device, RenderSettings& renderSettings) :
@@ -82,22 +96,16 @@ bool Renderer::Initialize()
 	SyncPostEffects();
 
 	{
+		ShadowContext context = MakeShadowContext();
+
 		ShadowConfig config;
 		config.RenderResolution = _render;
 		config.Settings = _renderSettings.Shadow;
 
-		ShadowContext context
+		_renderSettings.Shadow.RtAvailable = CanImplementRayTracing();
+		if (_renderSettings.Shadow.RtAvailable)
 		{
-			*_device,
-			*_world,
-			*_assets,
-			*_currFrameResource,
-			_atmosphere->Sun()
-		};
-
-		if (CanImplementRayTracing())
-		{
-			_rtShadow = std::make_unique<RayTracingShadow>(config, context);
+			_rtShadow = std::make_unique<RayTracingShadow>(config, *_device, *_world, *_assets, *_gBuffer);
 		}
 		else
 		{
@@ -108,8 +116,9 @@ bool Renderer::Initialize()
 			}
 		}
 
-		_shadowMap = std::make_unique<ShadowMap>(*_device, _renderSettings.Shadow);
-
+		_noShadow = std::make_unique<NoShadow>(*_device);
+		_cascadeShadow = std::make_unique<CascadeShadow>(config, *_device, *_world, *_assets, [this](D3D12_GPU_VIRTUAL_ADDRESS cb) { DrawCascade(cb); });
+		
 		_currentShadow = GetShadowTechniqueByMode(_renderSettings.Shadow.Mode);
 	}
 
@@ -118,14 +127,12 @@ bool Renderer::Initialize()
 
 	BuildRootSignatureGBuffer();
 	BuildRootSignatureLightPass();
-	BuildRootSignatureShadowPass();
 	BuildRootSignatureTerrainPass();
 
 	BuildShadersAndInputLayout();
 
 	BuildGBufferPSO();
 	BuildLightPassPSO();
-	BuildShadowPassPSO();
 	BuildTerrainPassPSO();
 
 	_device->EndImmediate();
@@ -153,10 +160,8 @@ void Renderer::ApplySettings()
 {
 	if (_renderSettings.Shadow != _applied.Shadow)
 	{
-		if (_renderSettings.Shadow.ShadowTextureSize != _applied.Shadow.ShadowTextureSize)
-		{ 
-			_shadowMap->OnResize(*_device, _renderSettings.Shadow);
-		}
+		_currentShadow = GetShadowTechniqueByMode(_renderSettings.Shadow.Mode);
+		_currentShadow->OnConfigChanged(*_device, { _renderSettings.Shadow, _render });
 		_applied.Shadow = _renderSettings.Shadow;
 	}
 
@@ -208,8 +213,12 @@ void Renderer::OnRenderResize()
 	if (_postProcess.get() != nullptr) { _postProcess->OnResize(*_device, _render, _display); }
 	if (_velocityBuffer.get() != nullptr) { _velocityBuffer->OnResize(*_device, _render); }
 
-	if (_currentAA != nullptr) { _currentAA->OnResize(*_device, _renderSettings.AA, _display); _currentAA->ResetHistory(); }
+	if (_TAA != nullptr) { _TAA->OnResize(*_device, _renderSettings.AA, _display); }
+	if (_DLAA != nullptr) { _DLAA->OnResize(*_device, _renderSettings.AA, _display); }
+	if (_currentAA != nullptr) {  _currentAA->ResetHistory(); }
 
+	if (_cascadeShadow != nullptr) { _cascadeShadow->OnConfigChanged(*_device, { _renderSettings.Shadow, _render }); }
+	if (_rtShadow != nullptr) { _rtShadow->OnConfigChanged(*_device, { _renderSettings.Shadow, _render }); }
 	if (_currentShadow != nullptr) { _currentShadow->OnConfigChanged(*_device, { _renderSettings.Shadow, _render }); }
 }
 
@@ -235,7 +244,7 @@ void Renderer::Update(const GameTimer& gt)
 	UpdateMainPassCB(gt);
 
 	_atmosphere->Update(*_currFrameResource->AtmosphereCB.get());
-	if (_currentShadow != nullptr) { _currentShadow->Update({ *_device, *_world, *_assets, *_currFrameResource, _atmosphere->Sun() }); }
+	_currentShadow->Update(MakeShadowContext());
 
 	UpdateLightSB(gt);
 	UpdateTerrainCB(gt);
@@ -247,30 +256,11 @@ void Renderer::Draw(const GameTimer& gt)
 {
 	ID3D12GraphicsCommandList* l = _device->CommandList();
 
-	//SHADOW PASS
+	const ShadowContext shadowCtx = MakeShadowContext();
+	const bool shadowBeforeGeometry = _currentShadow->Stage() == ShadowStage::BeforeGeometry;
 
-	if (ShadowsActive())
-	{
-		auto shadowCB = _currFrameResource->ShadowCB->Resource();
-		UINT shadowStride = D3DUtil::CalcConstantBufferSize(sizeof(ShadowConstant));
-
-		_shadowMap->Render(l, [&](UINT k)
-			{
-				D3D12_GPU_VIRTUAL_ADDRESS cascadeCB = shadowCB->GetGPUVirtualAddress() + k * shadowStride;
-
-				l->SetPipelineState(_psos["shadowPass"].Get());
-				l->SetGraphicsRootSignature(_rootSignatureShadowPass.Get());
-				l->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-				l->SetGraphicsRootConstantBufferView(1, cascadeCB);
-
-				DrawRenderItemsShadow(l, _shadowRitems);
-
-				if (_renderSettings.Shadow.EnableTerrainShadow)
-				{
-					DrawTerrainShadow(l, cascadeCB);
-				}
-			});
-	}
+	// SHADOW (CASCADE)
+	if (shadowBeforeGeometry) { _currentShadow->Render(shadowCtx); }
 
 	//GEOMETRY PASS (GBuffer)
 
@@ -301,22 +291,8 @@ void Renderer::Draw(const GameTimer& gt)
 	
 	_velocityBuffer->TransitCurrentToRead(l);
 
-	//RAY TRACING PASS (shadows)
-
-	if (_rayTracing != nullptr)
-	{
-		_rayTracing->BuildTlas(*_device, *_world, *_assets, _currFrameResource->TlasInstanceSB.get());
-
-		ID3D12DescriptorHeap* heaps[] = { _device->Srv().Heap() };
-		l->SetDescriptorHeaps(1, heaps);
-
-		auto& depthTex = _gBuffer->Textures[(UINT)GBufferIndex::Depth];
-
-		auto shadowCB = _currFrameResource->RtShadowCB->Resource()->GetGPUVirtualAddress();
-		auto passCB = _currFrameResource->PassCB->Resource()->GetGPUVirtualAddress();
-
-		_rayTracing->DispatchShadows(*_device, passCB, shadowCB, depthTex.Resource.Get(), depthTex.SRV);
-	}
+	//SHADOW (RT)
+	if (!shadowBeforeGeometry) { _currentShadow->Render(shadowCtx); }
 
 	//LIGHTING PASS
 
@@ -339,17 +315,16 @@ void Renderer::Draw(const GameTimer& gt)
 	l->SetGraphicsRootShaderResourceView(LightPassRoot::Lights, _currFrameResource->LightSB->Resource()->GetGPUVirtualAddress());	       // t4 LightSB
 	l->SetGraphicsRootConstantBufferView(LightPassRoot::Pass, _currFrameResource->PassCB->Resource()->GetGPUVirtualAddress());	           // b0 PassCB
 	l->SetGraphicsRootConstantBufferView(LightPassRoot::LightInfo, _currFrameResource->LightInfoCB->Resource()->GetGPUVirtualAddress());   // b1 LightInfoCB
-	l->SetGraphicsRootConstantBufferView(LightPassRoot::Shadow, _currFrameResource->ShadowCB->Resource()->GetGPUVirtualAddress());         // b2 ShadowCB
+	l->SetGraphicsRootConstantBufferView(LightPassRoot::ShadowCB, _currFrameResource->ShadowCB->Resource()->GetGPUVirtualAddress());       // b2 ShadowCB
 	l->SetGraphicsRootConstantBufferView(LightPassRoot::Atmosphere, _currFrameResource->AtmosphereCB->Resource()->GetGPUVirtualAddress()); // b3 AtmosphereCB
 
-	l->SetGraphicsRootDescriptorTable(LightPassRoot::ShadowMap, _shadowMap->SrvRange.Gpu());             // t5 ShadowMap
 	if (const AtmosphereData* atm = _atmosphere->Data())
 	{
-		l->SetGraphicsRootDescriptorTable(LightPassRoot::IBL, atm->Srv().Gpu());   // t6 irradiance, t7 specular, t8 BRDF
+		l->SetGraphicsRootDescriptorTable(LightPassRoot::IBL, atm->Srv().Gpu());   // t5 irradiance, t6 specular, t7 BRDF
 	}
-	l->SetGraphicsRootDescriptorTable(LightPassRoot::Velocity, _velocityBuffer->Current().srv.Gpu());   // t9 Velocity
-	l->SetGraphicsRootDescriptorTable(LightPassRoot::Exposure, _postProcess->ExposureSrv().Gpu());      // t10 Exposure (EV100)
-	l->SetGraphicsRootDescriptorTable(LightPassRoot::RtShadow, _rayTracing ? _rayTracing->ShadowMaskSrv().Gpu() : _shadowMap->SrvRange.Gpu());   // t11
+	l->SetGraphicsRootDescriptorTable(LightPassRoot::Velocity, _velocityBuffer->Current().srv.Gpu());   // t8 Velocity
+	l->SetGraphicsRootDescriptorTable(LightPassRoot::Exposure, _postProcess->ExposureSrv().Gpu());      // t9 Exposure (EV100)
+	l->SetGraphicsRootDescriptorTable(LightPassRoot::Shadow,   _currentShadow->LightingTable().Gpu());  // t0_1 ShadowMap
 
 	// Fullscreen quad
 	l->IASetVertexBuffers(0, 0, nullptr);
@@ -513,138 +488,21 @@ void Renderer::UpdateLightSB(const GameTimer& gt)
 			c.Position = l.Position;
 			c.SpotPower = l.SpotPower;
 			c.LightType = (int)l.Type;
+			c.SourcesRadius = l.SourceRadius;
 
 			sb->CopyData(count++, c);
 		});
 
+	UINT casterIdx = 0;
+	const bool hasCaster = FindShadowLight(casterIdx) != nullptr;
+	const ShadowMode mode = _currentShadow->GetMode();
+
 	LightInfoConstants info = {};
 	info.LightCount = count;
-	info.ShadowsEnabled = ShadowsActive() ? 1 : 0;
-	info.RtShadowEnabled = (_rayTracing != nullptr) ? 1 : 0;
+	info.ShadowsEnabled = (hasCaster && mode == ShadowMode::CascadedShadowMap) ? 1 : 0;   // t0,space1 + CalcShadow
+	info.RtShadowEnabled = (hasCaster && mode == ShadowMode::RayTraced) ? 1 : 0;           // t1,space1 + маска
+	info.RtShadowLight = casterIdx;
 	_currFrameResource->LightInfoCB->CopyData(0, info);
-}
-
-bool Renderer::ShadowsActive() const
-{
-	if (_renderSettings.Shadow.Mode == ShadowMode::None) { return false; }
-
-	bool found = false;
-	ForEachLight([&](const LightObject& l)
-		{
-			if (l.Active && l.Type == LightType::Directional) { found = true; }
-		});
-	return found;
-}
-
-void Renderer::UpdateShadowCB(const GameTimer& gt)
-{
-	const float cascadeNears[] = { 1.0f,  50.0f,  200.0f };
-	const float cascadeFars[] = { 50.0f, 200.0f, 1000.0f };
-
-	XMMATRIX view = _world->MainCamera().View();
-
-	XMMATRIX T(
-		0.5f, 0.0f, 0.0f, 0.0f,
-		0.0f, -0.5f, 0.0f, 0.0f,
-		0.0f, 0.0f, 1.0f, 0.0f,
-		0.5f, 0.5f, 0.0f, 1.0f
-	);
-
-	auto currShadowCB = _currFrameResource->ShadowCB.get();
-
-	ForEachLight([&](const LightObject& l)
-		{
-			if (l.Type != LightType::Directional) { return; }
-
-			XMVECTOR lightDir = XMVector3Normalize(XMLoadFloat3(&l.Direction));
-
-			XMVECTOR up = XMVectorSet(0, 1, 0, 0);
-			if (fabsf(XMVectorGetY(lightDir)) > 0.99f) { up = XMVectorSet(1, 0, 0, 0); }
-
-			for (UINT cascade = 0; cascade < ShadowMap::CASCADE_COUNT; cascade++)
-			{
-				float nearZ = cascadeNears[cascade];
-				float farZ = cascadeFars[cascade];
-
-				XMMATRIX cascadeProj = XMMatrixPerspectiveFovLH(0.25f * MathHelper::Pi, AspectRatio(), nearZ, farZ);
-
-				XMMATRIX invVP = XMMatrixInverse(nullptr, XMMatrixMultiply(view, cascadeProj));
-
-				XMVECTOR corners[8];
-
-				int idx = 0;
-				for (int x = 0; x < 2; x++)
-				{
-					for (int y = 0; y < 2; y++)
-					{
-						for (int z = 0; z < 2; z++)
-						{
-							XMVECTOR pt = XMVectorSet(2.0f * x - 1.0f, 2.0f * y - 1.0f, (float)z, 1.0f);
-							pt = XMVector4Transform(pt, invVP);
-							corners[idx++] = pt / XMVectorGetW(pt);
-						}
-					}
-				}
-
-				XMVECTOR center = XMVectorZero();
-				for (int i = 0; i < 8; i++) { center += corners[i]; }
-				center /= 8.0f;
-
-				XMMATRIX lightView = XMMatrixLookAtLH(center - lightDir * farZ, center, up);
-
-				float minX = FLT_MAX, maxX = -FLT_MAX;
-				float minY = FLT_MAX, maxY = -FLT_MAX;
-				float minZ = FLT_MAX, maxZ = -FLT_MAX;
-
-				for (int i = 0; i < 8; i++)
-				{
-					XMVECTOR v = XMVector3TransformCoord(corners[i], lightView);
-					float vx = XMVectorGetX(v), vy = XMVectorGetY(v), vz = XMVectorGetZ(v);
-					minX = std::min(minX, vx); maxX = std::max(maxX, vx);
-					minY = std::min(minY, vy); maxY = std::max(maxY, vy);
-					minZ = std::min(minZ, vz); maxZ = std::max(maxZ, vz);
-				}
-
-				BoundingBox sceneBox = _world->Bounds();
-				if (_terrain->Data()) { BoundingBox::CreateMerged(sceneBox, sceneBox, _terrain->Data()->Bounds()); }
-
-				XMFLOAT3 sceneCorners[8];
-				sceneBox.GetCorners(sceneCorners);
-
-				for (const XMFLOAT3& c : sceneCorners)
-				{
-					float vz = XMVectorGetZ(XMVector3TransformCoord(XMLoadFloat3(&c), lightView));
-					minZ = std::min(minZ, vz);
-					maxZ = std::max(maxZ, vz);
-				}
-
-				float worldTexelSizeX = (maxX - minX) / _renderSettings.Shadow.ShadowTextureSize;
-				float worldTexelSizeY = (maxY - minY) / _renderSettings.Shadow.ShadowTextureSize;
-				minX = floorf(minX / worldTexelSizeX) * worldTexelSizeX;
-				maxX = floorf(maxX / worldTexelSizeX) * worldTexelSizeX;
-				minY = floorf(minY / worldTexelSizeY) * worldTexelSizeY;
-				maxY = floorf(maxY / worldTexelSizeY) * worldTexelSizeY;
-
-				XMMATRIX lightProj = XMMatrixOrthographicOffCenterLH(minX, maxX, minY, maxY, minZ, maxZ);
-
-				XMMATRIX lightViewProj = XMMatrixMultiply(lightView, lightProj);
-
-				XMVECTOR originNDC = XMVector3TransformCoord(XMVectorZero(), lightViewProj);
-				float texelSizeNDC = 2.0f / _renderSettings.Shadow.ShadowTextureSize;
-				float snapX = floorf(XMVectorGetX(originNDC) / texelSizeNDC) * texelSizeNDC;
-				float snapY = floorf(XMVectorGetY(originNDC) / texelSizeNDC) * texelSizeNDC;
-				float dx = XMVectorGetX(originNDC) - snapX;
-				float dy = XMVectorGetY(originNDC) - snapY;
-				lightViewProj = XMMatrixMultiply(lightViewProj, XMMatrixTranslation(-dx, -dy, 0.0f));
-
-				ShadowConstant sc;
-				XMStoreFloat4x4(&sc.ViewProj, XMMatrixTranspose(lightViewProj));
-				XMStoreFloat4x4(&sc.ShadowTransform, XMMatrixTranspose(XMMatrixMultiply(lightViewProj, T)));
-				sc.Distances = { cascadeFars[0], cascadeFars[1], cascadeFars[2], 0.0f };
-
-				currShadowCB->CopyData(cascade, sc);
-			}
-		});
 }
 
 void Renderer::UpdateTerrainCB(const GameTimer& gt)
@@ -810,33 +668,29 @@ void Renderer::BuildRootSignatureLightPass()
 	CD3DX12_DESCRIPTOR_RANGE gbufferRange;
 	gbufferRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 0);
 
-	CD3DX12_DESCRIPTOR_RANGE shadowRange;
-	shadowRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 5);
-
 	CD3DX12_DESCRIPTOR_RANGE iblRange;
-	iblRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 6);
+	iblRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 5);
 
 	CD3DX12_DESCRIPTOR_RANGE velocityRange;
-	velocityRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 9);
+	velocityRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 8);
 
 	CD3DX12_DESCRIPTOR_RANGE exposureRange;
-	exposureRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 10);
+	exposureRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 9);
 
-	CD3DX12_DESCRIPTOR_RANGE rtShadowRange;
-	rtShadowRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 11);
+	CD3DX12_DESCRIPTOR_RANGE shadowRange;
+	shadowRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 1);
 
 	CD3DX12_ROOT_PARAMETER slotRootParameter[LightPassRoot::Count];
-	slotRootParameter[LightPassRoot::GBuffer].InitAsDescriptorTable(1, &gbufferRange);	  // t0 Albedo // t1 Normal // t2 MatData // t3 Depth
-	slotRootParameter[LightPassRoot::Lights].InitAsShaderResourceView(4);          // t4 LightSB
-	slotRootParameter[LightPassRoot::Pass].InitAsConstantBufferView(0);            // b0 PassCB
-	slotRootParameter[LightPassRoot::LightInfo].InitAsConstantBufferView(1);       // b1 LightInfoCB
-	slotRootParameter[LightPassRoot::Shadow].InitAsConstantBufferView(2);          // b2 ShadowCB
-	slotRootParameter[LightPassRoot::Atmosphere].InitAsConstantBufferView(3);      // b3 Atmosphere
-	slotRootParameter[LightPassRoot::ShadowMap].InitAsDescriptorTable(1, &shadowRange);   // t5 ShadowMap
-	slotRootParameter[LightPassRoot::IBL].InitAsDescriptorTable(1, &iblRange);           // t6 irradiance, t7 specular, t8 BRDF
-	slotRootParameter[LightPassRoot::Velocity].InitAsDescriptorTable(1, &velocityRange); // t9 velocity
-	slotRootParameter[LightPassRoot::Exposure].InitAsDescriptorTable(1, &exposureRange); // t10 exposure
-	slotRootParameter[LightPassRoot::RtShadow].InitAsDescriptorTable(1, &rtShadowRange); // t11 rtShadow
+	slotRootParameter[LightPassRoot::GBuffer].InitAsDescriptorTable(1, &gbufferRange);	               // t0 Albedo // t1 Normal // t2 MatData // t3 Depth
+	slotRootParameter[LightPassRoot::Lights].InitAsShaderResourceView(4);                              // t4 LightSB
+	slotRootParameter[LightPassRoot::Pass].InitAsConstantBufferView(0);                                // b0 PassCB
+	slotRootParameter[LightPassRoot::LightInfo].InitAsConstantBufferView(1);                           // b1 LightInfoCB
+	slotRootParameter[LightPassRoot::ShadowCB].InitAsConstantBufferView(2);                            // b2 ShadowCB
+	slotRootParameter[LightPassRoot::Atmosphere].InitAsConstantBufferView(3);                          // b3 Atmosphere
+	slotRootParameter[LightPassRoot::IBL].InitAsDescriptorTable(1, &iblRange);                         // t6 irradiance, t7 specular, t8 BRDF
+	slotRootParameter[LightPassRoot::Velocity].InitAsDescriptorTable(1, &velocityRange);               // t9 velocity
+	slotRootParameter[LightPassRoot::Exposure].InitAsDescriptorTable(1, &exposureRange);               // t10 exposure
+	slotRootParameter[LightPassRoot::Shadow].InitAsDescriptorTable(1, &shadowRange);                   // t0_1 shadow 
 
 	auto staticSamplers = GetStaticSamplers();
 
@@ -854,32 +708,6 @@ void Renderer::BuildRootSignatureLightPass()
 		serializedRootSig->GetBufferPointer(),
 		serializedRootSig->GetBufferSize(),
 		IID_PPV_ARGS(&_rootSignatureLightPass)));
-}
-
-void Renderer::BuildRootSignatureShadowPass()
-{
-	CD3DX12_ROOT_PARAMETER slotRootParameter[2];
-	slotRootParameter[0].InitAsShaderResourceView(0, 1);
-	slotRootParameter[1].InitAsConstantBufferView(0);
-
-	CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(2, slotRootParameter, 0, 0, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
-
-	ComPtr<ID3DBlob> serializedRootSig = nullptr;
-	ComPtr<ID3DBlob> errorBlob = nullptr;
-	HRESULT hr = D3D12SerializeRootSignature(&rootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1, serializedRootSig.GetAddressOf(), errorBlob.GetAddressOf());
-
-	if (errorBlob != nullptr)
-	{
-		OutputDebugStringA((char*)errorBlob->GetBufferPointer());
-	}
-
-	ThrowIfFailed(hr);
-
-	ThrowIfFailed(_device->Device()->CreateRootSignature(0,
-		serializedRootSig->GetBufferPointer(),
-		serializedRootSig->GetBufferSize(),
-		IID_PPV_ARGS(&_rootSignatureShadowPass)
-	));
 }
 
 void Renderer::BuildRootSignatureTerrainPass()
@@ -1012,39 +840,6 @@ void Renderer::BuildLightPassPSO()
 	
 }
 
-void Renderer::BuildShadowPassPSO()
-{
-	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
-	ZeroMemory(&psoDesc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
-
-	psoDesc.InputLayout = { _inputLayout.data(), (UINT)_inputLayout.size() };
-	psoDesc.pRootSignature = _rootSignatureShadowPass.Get();
-	psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
-
-	psoDesc.VS =
-	{
-		reinterpret_cast<BYTE*>(_shaders["shadowVS"]->GetBufferPointer()),
-		_shaders["shadowVS"]->GetBufferSize()
-	};
-
-	psoDesc.SampleMask = UINT_MAX;
-	psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-	psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
-	psoDesc.RasterizerState.DepthBias = 5000;
-	psoDesc.RasterizerState.SlopeScaledDepthBias = 1.5f;
-	psoDesc.RasterizerState.DepthBiasClamp = 0.0f;
-	psoDesc.RasterizerState.DepthClipEnable = FALSE;
-
-	psoDesc.NumRenderTargets = 0;
-	psoDesc.SampleDesc.Count = 1;
-	psoDesc.SampleDesc.Quality = 0;
-
-	psoDesc.RTVFormats[0] = DXGI_FORMAT_UNKNOWN;
-	psoDesc.DSVFormat = ShadowMap::DEPTH_DSV_FORMAT;
-
-	ThrowIfFailed(_device->Device()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&_psos["shadowPass"])));
-}
-
 void Renderer::BuildTerrainPassPSO()
 {
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
@@ -1105,7 +900,7 @@ void Renderer::BuildTerrainPassPSO()
 	psoDesc.NumRenderTargets = 0;
 	for (int i = 0; i < 8; i++) { psoDesc.RTVFormats[i] = DXGI_FORMAT_UNKNOWN; }
 
-	psoDesc.DSVFormat = ShadowMap::DEPTH_DSV_FORMAT;
+	psoDesc.DSVFormat = CascadeShadow::DEPTH_DSV_FORMAT;
 	psoDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
 	psoDesc.RasterizerState.DepthBias = 5000;
 	psoDesc.RasterizerState.SlopeScaledDepthBias = 1.5f;
@@ -1125,8 +920,6 @@ void Renderer::BuildShadersAndInputLayout()
 
 	_shaders["lightVS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/LightPass.hlsl", nullptr, "VS", "vs_5_1");
 	_shaders["lightPS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/LightPass.hlsl", nullptr, "PS", "ps_5_1");
-
-	_shaders["shadowVS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/Shadow.hlsl", nullptr, "VS", "vs_5_1");
 
 	_shaders["terrainVS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/" + TERRAIN_FOLDER_W + L"Terrain.hlsl", nullptr, "VS", "vs_5_1");
 	_shaders["terrainShadowVS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/" + TERRAIN_FOLDER_W + L"Terrain.hlsl", nullptr, "VS_Shadow", "vs_5_1");
@@ -1156,7 +949,7 @@ void Renderer::BuildFrameResources()
 	{
 		_frameResources.push_back(std::make_unique<FrameResource>(_device->Device(), 1, AssetManager::MAX_MATERIALS,
 																						std::max<UINT>(1, (UINT)_world->Lights().size() + 1),
-																						std::max<UINT>(1, dirLightCount) * ShadowMap::CASCADE_COUNT));
+																						std::max<UINT>(1, dirLightCount) * CascadeShadow::CASCADE_COUNT));
 	}
 }
 
@@ -1259,25 +1052,37 @@ void Renderer::DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::ve
 	}
 }
 
-void Renderer::DrawRenderItemsShadow(ID3D12GraphicsCommandList* cmdList, const std::vector<RenderItem*>& ritems)
+void Renderer::DrawCascade(D3D12_GPU_VIRTUAL_ADDRESS cascadeCB)
 {
+	DrawRenderItemsShadow(cascadeCB);
+
+	if (_renderSettings.Shadow.EnableTerrainShadow)
+	{
+		DrawTerrainShadow(cascadeCB);
+	}
+}
+
+void Renderer::DrawRenderItemsShadow(const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB)
+{
+	ID3D12GraphicsCommandList* l = _device->CommandList();
+
 	auto instanceBuffer = _currFrameResource->InstanceDataSB->Resource();
 	UINT instanceByteSize = sizeof(InstanceData);
 
-	for (RenderItem* ri : ritems)
+	for (RenderItem* ri : _shadowRitems)
 	{
 		if (!ri || ri->ShadowInstanceCount == 0) { continue; }
 
 		auto vertexBuffer = ri->Geo->VertexBufferView();
-		cmdList->IASetVertexBuffers(0, 1, &vertexBuffer);
+		l->IASetVertexBuffers(0, 1, &vertexBuffer);
 
 		auto indexBuffer = ri->Geo->IndexBufferView();
-		cmdList->IASetIndexBuffer(&indexBuffer);
+		l->IASetIndexBuffer(&indexBuffer);
 
 		D3D12_GPU_VIRTUAL_ADDRESS instAddress = instanceBuffer->GetGPUVirtualAddress() + (ri->ShadowInstanceOffset * instanceByteSize);
-		cmdList->SetGraphicsRootShaderResourceView(0, instAddress);
+		l->SetGraphicsRootShaderResourceView(0, instAddress);
 
-		cmdList->DrawIndexedInstanced(ri->IndexCount, ri->ShadowInstanceCount, ri->StartIndexLocation, ri->BaseVertexLocation, 0);
+		l->DrawIndexedInstanced(ri->IndexCount, ri->ShadowInstanceCount, ri->StartIndexLocation, ri->BaseVertexLocation, 0);
 	
 		_frameStats.ShadowDraws++;
 	}
@@ -1317,19 +1122,21 @@ void Renderer::DrawTerrain(ID3D12GraphicsCommandList* cmdList)
 	}
 }
 
-void Renderer::DrawTerrainShadow(ID3D12GraphicsCommandList* cmdList, const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB)
+void Renderer::DrawTerrainShadow(const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB)
 {
 	if (!_terrain->Data()) { return; }
 
-	cmdList->SetPipelineState(_psos["terrainShadow"].Get());
-	cmdList->SetGraphicsRootSignature(_rootSignatureTerrainPass.Get());
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	ID3D12GraphicsCommandList* l = _device->CommandList();
 
-	cmdList->SetGraphicsRootDescriptorTable(0, _terrain->Data()->Srv().Gpu());
-	cmdList->SetGraphicsRootConstantBufferView(3, cascadeCB);
+	l->SetPipelineState(_psos["terrainShadow"].Get());
+	l->SetGraphicsRootSignature(_rootSignatureTerrainPass.Get());
+	l->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+	l->SetGraphicsRootDescriptorTable(0, _terrain->Data()->Srv().Gpu());
+	l->SetGraphicsRootConstantBufferView(3, cascadeCB);
 
 	auto passCB = _currFrameResource->PassCB->Resource();
-	cmdList->SetGraphicsRootConstantBufferView(1, passCB->GetGPUVirtualAddress()); // b0
+	l->SetGraphicsRootConstantBufferView(1, passCB->GetGPUVirtualAddress()); // b0
 
 	UINT tileCbSize = D3DUtil::CalcConstantBufferSize(sizeof(TerrainConstant));
 	auto terrainCB = _currFrameResource->TerrainCB->Resource();
@@ -1338,15 +1145,15 @@ void Renderer::DrawTerrainShadow(ID3D12GraphicsCommandList* cmdList, const D3D12
 
 	auto vbv = mesh->VertexBufferView();
 	auto ibv = mesh->IndexBufferView();
-	cmdList->IASetVertexBuffers(0, 1, &vbv);
-	cmdList->IASetIndexBuffer(&ibv);
+	l->IASetVertexBuffers(0, 1, &vbv);
+	l->IASetIndexBuffer(&ibv);
 
 	const auto& tiles = _terrain->GetShadowTiles();
 	for (UINT t = 0; t < (UINT)tiles.size(); t++)
 	{
 		UINT cbIndex = _terrainShadowCBOffset + t;
-		cmdList->SetGraphicsRootConstantBufferView(2, terrainCB->GetGPUVirtualAddress() + cbIndex * tileCbSize);
-		cmdList->DrawIndexedInstanced(mesh->Submeshes[0].IndexCount, 1, 0, 0, 0);
+		l->SetGraphicsRootConstantBufferView(2, terrainCB->GetGPUVirtualAddress() + cbIndex * tileCbSize);
+		l->DrawIndexedInstanced(mesh->Submeshes[0].IndexCount, 1, 0, 0, 0);
 
 		_frameStats.ShadowDraws++;
 	}
@@ -1464,6 +1271,8 @@ ShadowTechnique* Renderer::GetShadowTechniqueByMode(ShadowMode mode)
 {
 	switch (mode)
 	{
+	case ShadowMode::None:
+		return static_cast<ShadowTechnique*>(_noShadow.get());
 	case ShadowMode::CascadedShadowMap:
 		return static_cast<ShadowTechnique*>(_cascadeShadow.get());
 	case ShadowMode::RayTraced:

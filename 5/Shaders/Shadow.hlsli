@@ -5,6 +5,10 @@
 #define CASCADES_COUNT 3
 #endif
 
+#define SHADOW_MODE_NONE 0
+#define SHADOW_MODE_CASCADE 1
+#define SHADOW_MODE_RAYTRACING 2
+
 static const float3 CASCADES_COLORS[CASCADES_COUNT] =
 {
     { 1.0f, 0.0f, 0.0f },
@@ -25,7 +29,8 @@ cbuffer cbShadow : register(b2)
     CascadeData gCascades[CASCADES_COUNT];
 };
 
-Texture2DArray gShadowMap : register(t5);
+Texture2DArray<float> gShadow : register(t0, space1);
+
 SamplerComparisonState gsamShadow : register(s6);
 
 uint GetCascadesLayer(float viewZ)
@@ -44,38 +49,52 @@ uint GetCascadesLayer(float viewZ)
     return min(cascade, (uint) (CASCADES_COUNT - 1));
 }
 
-float CalcShadow(float3 posW, float viewZ)
+float CalcCascadedShadow(float3 posW, float viewZ)
 {
     uint cascade = GetCascadesLayer(viewZ);
 
-    float4 shadowPos = mul(float4(posW, 1.0f), gCascades[cascade].gShadowTransform);
+    float4 shadowPos = mul(
+        float4(posW, 1.0f),
+        gCascades[cascade].gShadowTransform
+    );
+
     shadowPos.xyz /= shadowPos.w;
 
-    if (shadowPos.x < 0.0f || shadowPos.x > 1.0f || shadowPos.y < 0.0f || shadowPos.y > 1.0f)
+    if (shadowPos.x < 0.0f || shadowPos.x > 1.0f ||
+        shadowPos.y < 0.0f || shadowPos.y > 1.0f)
     {
         return 1.0f;
     }
 
     float width, height, elements;
-    gShadowMap.GetDimensions(width, height, elements);
+    gShadow.GetDimensions(width, height, elements);
+
     float2 dx = 1.0f / float2(width, height);
 
     float shadow = 0.0f;
+
     [unroll]
-    for (int x = -1; x <= 1; x++)
+    for (int x = -1; x <= 1; ++x)
     {
         [unroll]
-        for (int y = -1; y <= 1; y++)
+        for (int y = -1; y <= 1; ++y)
         {
             float2 offset = float2(x, y) * dx;
-            shadow += gShadowMap.SampleCmpLevelZero(
+
+            shadow += gShadow.SampleCmpLevelZero(
                 gsamShadow,
                 float3(shadowPos.xy + offset, (float) cascade),
-                shadowPos.z - 0.001f
+                shadowPos.z - gCascades[cascade].gDistances.w
             );
         }
     }
+
     return shadow / 9.0f;
+}
+
+float CalcRayTracedShadow(uint2 pixel)
+{
+    return gShadow.Load(int4(pixel, 0, 0));
 }
 
 #endif // SHADOW_HLSLI

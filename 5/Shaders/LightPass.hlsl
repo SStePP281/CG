@@ -12,14 +12,12 @@ Texture2D gDepth : register(t3);
 
 StructuredBuffer<Light> gLights : register(t4);
 
-TextureCube gIrradianceMap : register(t6);
-TextureCube gPrefilteredEnv : register(t7);
-Texture2D gBrdfLut : register(t8);
+TextureCube gIrradianceMap : register(t5);
+TextureCube gPrefilteredEnv : register(t6);
+Texture2D gBrdfLut : register(t7);
 
-Texture2D gVelocity : register(t9);
-Texture2D gExposureEV100 : register(t10);
-
-Texture2D<float2> gRtShadow : register(t11);
+Texture2D gVelocity : register(t8);
+Texture2D gExposureEV100 : register(t9);
 
 SamplerState gsamPointWrap : register(s0);
 SamplerState gsamPointClamp : register(s1);
@@ -31,9 +29,9 @@ SamplerState gsamAnisotropicClamp : register(s5);
 cbuffer cbLightInfo : register(b1)
 {
     uint gLightCount;
-    uint gShadowsEnabled;
-    uint gRtShadowEnabled;
-    uint gRtShadowLight;
+    uint gShadowMode;
+    uint gShadowLightIndex;
+    int padpad;
 };
 
 struct VSOut
@@ -52,8 +50,9 @@ float3 CalculatePBRLighting(float3 N, float3 V, float3 posW, Material mat, float
 
         if (L.LightType == LIGHT_TYPE_DIRECTION)
         {
-            Lo += ComputeDirectionalLight(L, mat, N, V) * ((gRtShadowEnabled && i != gRtShadowLight) ? 1.0f : shadowFactor);
+            float shadow = (i == gShadowLightIndex) ? shadowFactor : 1.0f;
 
+            Lo += ComputeDirectionalLight(L, mat, N, V) * shadow;
         }
         else if (L.LightType == LIGHT_TYPE_POINT)
         {
@@ -156,13 +155,16 @@ float4 PS(VSOut pin) : SV_Target
     }
 
     float shadowFactor = 1.0f;
-    if (gRtShadowEnabled)
+    switch (gShadowMode)
     {
-        shadowFactor = gRtShadow.Load(int3(pin.PosH.xy, 0)).r;
-    }
-    else if (gShadowsEnabled)
-    {
-        shadowFactor = CalcShadow(posW, viewZ);
+        case SHADOW_MODE_NONE:
+            break;
+        case SHADOW_MODE_CASCADE:
+            shadowFactor = CalcCascadedShadow(posW, viewZ);
+            break;
+        case SHADOW_MODE_RAYTRACING:
+            shadowFactor = CalcRayTracedShadow(uint2(pin.PosH.xy));
+            break;
     }
     
     float3 Lo = CalculatePBRLighting(N, V, posW, mat, shadowFactor);

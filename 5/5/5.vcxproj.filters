@@ -156,9 +156,6 @@
     <ClCompile Include="GBuffer.cpp">
       <Filter>Renderer</Filter>
     </ClCompile>
-    <ClCompile Include="ShadowMap.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
     <ClCompile Include="PostProcessPass.cpp">
       <Filter>Renderer\PostProcess</Filter>
     </ClCompile>
@@ -241,6 +238,9 @@
       <Filter>Renderer</Filter>
     </ClCompile>
     <ClCompile Include="RayTracingShadow.cpp">
+      <Filter>Renderer\Shadow</Filter>
+    </ClCompile>
+    <ClCompile Include="CascadeShadow.cpp">
       <Filter>Renderer\Shadow</Filter>
     </ClCompile>
   </ItemGroup>
@@ -342,9 +342,6 @@
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="GBuffer.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
-    <ClInclude Include="ShadowMap.h">
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="PostProcessPass.h">
@@ -504,6 +501,7 @@
     <ClInclude Include="CascadeShadow.h">
       <Filter>Renderer\Shadow</Filter>
     </ClInclude>
+    <ClInclude Include="TAA.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

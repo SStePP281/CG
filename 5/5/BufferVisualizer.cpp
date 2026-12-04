@@ -8,8 +8,7 @@
 
 namespace
 {
-	// Root parameter slots, see the header comment in Shaders/Editor/BufferViewer.hlsl.
-	enum Root : UINT { RootPass, RootView, RootShadowCB, RootGBuffer, RootShadowMap, RootVelocity, RootRtShadow, RootCount };
+	enum Root : UINT { RootPass, RootView, RootShadowCB, RootGBuffer, RootVelocity, RootShadow, RootCount };
 
 	constexpr UINT FIRST_BUFFER = (UINT)DebugBuffer::Overview + 1;
 	constexpr UINT BUFFER_COUNT = (UINT)DebugBuffer::Count - FIRST_BUFFER;
@@ -45,7 +44,7 @@ D3D12_VIEWPORT BufferVisualizer::TileViewport(UINT k, UINT count, Resolution scr
 void BufferVisualizer::DrawLabels(DebugBuffer buffer)
 {
 	ImDrawList* dl = ImGui::GetForegroundDrawList();
-	const ImVec2 scale = ImGui::GetIO().DisplayFramebufferScale;   // tiles are in back buffer pixels, ImGui in window pixels
+	const ImVec2 scale = ImGui::GetIO().DisplayFramebufferScale;
 	const Resolution bb = _device->BackBufferSize();
 
 	ForEachTile(buffer, [&](UINT k, UINT count, DebugBuffer b)
@@ -71,11 +70,9 @@ void BufferVisualizer::Draw(Renderer& renderer, DebugBuffer buffer)
 	l->SetGraphicsRootConstantBufferView(RootPass, frame->PassCB->Resource()->GetGPUVirtualAddress());
 	l->SetGraphicsRootConstantBufferView(RootShadowCB, frame->ShadowCB->Resource()->GetGPUVirtualAddress());
 
-	// Albedo is the first of 5 contiguous G-buffer SRVs: Albedo, Normal, MatData, Depth, Stencil.
 	l->SetGraphicsRootDescriptorTable(RootGBuffer, renderer.GetGBufferTextures(GBufferIndex::Albedo).SRV.Gpu());
-	l->SetGraphicsRootDescriptorTable(RootShadowMap, renderer.GetShadowSrv().Gpu());
+	l->SetGraphicsRootDescriptorTable(RootShadow, renderer.GetShadowSrv().Gpu());
 	l->SetGraphicsRootDescriptorTable(RootVelocity, renderer.GetVelocitySrv().Gpu());
-	l->SetGraphicsRootDescriptorTable(RootRtShadow, renderer.GetRtShadowSrv().Gpu());
 
 	const Resolution bb = _device->BackBufferSize();
 
@@ -104,18 +101,16 @@ void BufferVisualizer::BuildPipeline()
 {
 	{
 		CD3DX12_DESCRIPTOR_RANGE gbuffer;  gbuffer.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 5, 0);   // t0-t4
-		CD3DX12_DESCRIPTOR_RANGE shadow;   shadow.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 5);    // t5
-		CD3DX12_DESCRIPTOR_RANGE velocity; velocity.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 6);  // t6
-		CD3DX12_DESCRIPTOR_RANGE rtShadow; rtShadow.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 7);  // t7
+		CD3DX12_DESCRIPTOR_RANGE velocity; velocity.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 5);  // t5
+		CD3DX12_DESCRIPTOR_RANGE shadow;   shadow.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 1);    // t0_1
 
 		CD3DX12_ROOT_PARAMETER params[RootCount];
 		params[RootPass].InitAsConstantBufferView(0);          // b0 cbPass
 		params[RootView].InitAsConstants(1, 1);                // b1 buffer index
 		params[RootShadowCB].InitAsConstantBufferView(2);      // b2 cbShadow
 		params[RootGBuffer].InitAsDescriptorTable(1, &gbuffer);
-		params[RootShadowMap].InitAsDescriptorTable(1, &shadow);
+		params[RootShadow].InitAsDescriptorTable(1, &shadow);
 		params[RootVelocity].InitAsDescriptorTable(1, &velocity);
-		params[RootRtShadow].InitAsDescriptorTable(1, &rtShadow);
 
 		// s6 must match the light pass (Renderer::GetStaticSamplers), otherwise the shadow view differs from real shadows.
 		CD3DX12_STATIC_SAMPLER_DESC samplers[2] =

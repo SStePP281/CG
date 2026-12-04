@@ -30,7 +30,7 @@ struct Material
     float Metallic;
     float AO;
     int UseBeckmann;
-    
+    int Pad;
 };
 
 float DistributionGGX(float3 N, float3 H, float roughness)

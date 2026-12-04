@@ -51,10 +51,11 @@
 #include "RenderView.h"
 #include "ShadowTechnique.h"
 
+class NoAA;
 class TAA; 
 class DLAA;
-class NoAA;
 
+class NoShadow;
 class CascadeShadow;
 class RayTracingShadow;
 
@@ -102,16 +103,14 @@ public:
 
     FrameResource* GetFrameResources() const { return _currFrameResource; }
     GBufferTexture& GetGBufferTextures(GBufferIndex index) const { return _gBuffer->Textures[(UINT)index]; }
-    DescriptorRange GetShadowSrv() const { return _shadowMap->SrvRange; }
+    DescriptorRange GetShadowSrv() const { return _currentShadow->LightingTable(); }
     DescriptorRange GetVelocitySrv() const { return _velocityBuffer->Previous().srv; }
-    DescriptorRange GetRtShadowSrv() const { return _rayTracing == nullptr ? _shadowMap->SrvRange : _rayTracing->ShadowMaskSrv(); }
 
     void SetViewFlags(const ViewFlags& flags) { _view = flags; }
     PostProcessRenderer& PostProcess() { return *_postProcess; }
 
 private:
     float AspectRatio() const { return (float)_display.Width / _display.Height; }
-    bool ShadowsActive() const;
 
     void UpdateRenderResolution();
     void OnRenderResize();
@@ -123,18 +122,15 @@ private:
     void UpdateMaterialCBs(const GameTimer& gt);
     void UpdateMainPassCB(const GameTimer& gt);
     void UpdateLightSB(const GameTimer& gt);
-   /* void UpdateShadowCB(const GameTimer& gt);*/
     void UpdateTerrainCB(const GameTimer& gt);
     void UpdateInstanceData(const GameTimer& gt);
 
     void BuildRootSignatureGBuffer();
     void BuildRootSignatureLightPass();
-    void BuildRootSignatureShadowPass();
     void BuildRootSignatureTerrainPass();
 
     void BuildGBufferPSO();
     void BuildLightPassPSO();
-    void BuildShadowPassPSO();
     void BuildTerrainPassPSO();
 
     void BuildShadersAndInputLayout();
@@ -143,9 +139,11 @@ private:
     void BuildFrameResources();
 
     void DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::vector<RenderItem*>& ritems);
-    void DrawRenderItemsShadow(ID3D12GraphicsCommandList* cmdList, const std::vector<RenderItem*>& ritems);
     void DrawTerrain(ID3D12GraphicsCommandList* cmdList);
-    void DrawTerrainShadow(ID3D12GraphicsCommandList* cmdList, const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB);
+
+    void DrawCascade(D3D12_GPU_VIRTUAL_ADDRESS cascadeCB);
+    void DrawRenderItemsShadow(const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB);
+    void DrawTerrainShadow(const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB);
 
 private:
     std::array<const CD3DX12_STATIC_SAMPLER_DESC, 7> GetStaticSamplers();
@@ -189,7 +187,6 @@ private:
 
     ComPtr<ID3D12RootSignature> _rootSignatureGBuffer = nullptr;
     ComPtr<ID3D12RootSignature> _rootSignatureLightPass = nullptr;
-    //ComPtr<ID3D12RootSignature> _rootSignatureShadowPass = nullptr;
     ComPtr<ID3D12RootSignature> _rootSignatureTerrainPass = nullptr;
 
     std::vector<std::unique_ptr<RenderItem>> _allRitems;
@@ -204,14 +201,12 @@ private:
     PassConstants _mainPassCB;
 
     std::unique_ptr<GBuffer> _gBuffer;
-    //std::unique_ptr<ShadowMap> _shadowMap;
     std::unique_ptr<AtmosphereRenderer> _atmosphere;
     std::unique_ptr<TerrainRenderer> _terrain;
     std::unique_ptr<VelocityBuffers> _velocityBuffer;
     std::unique_ptr<PostProcessRenderer> _postProcess;
     std::unique_ptr<NGXManager> _ngxManager;
-    //std::unique_ptr<RayTracing> _rayTracing;
-
+    
     UINT _terrainShadowCBOffset = 0;
 
     AntiAliasing* _currentAA = nullptr;
@@ -220,6 +215,7 @@ private:
     std::unique_ptr<DLAA> _DLAA;
 
     ShadowTechnique* _currentShadow = nullptr;
+    std::unique_ptr<NoShadow> _noShadow;
     std::unique_ptr<CascadeShadow> _cascadeShadow;
     std::unique_ptr<RayTracingShadow> _rtShadow;
 
@@ -227,10 +223,32 @@ private:
     ViewFlags _view;
 
 private:
+    ShadowContext MakeShadowContext()
+    {
+        UINT unusedIndex = 0;
+        return ShadowContext{ *_device, *_currFrameResource, _renderSettings.Shadow, FindShadowLight(unusedIndex) };
+    }
+
+private:
     template<class F> void ForEachLight(F&& f) const
     {
         for (const LightObject& l : _world->Lights()) { f(l); }
         if (const LightObject* sun = _atmosphere->Sun()) { f(*sun); }
+    }
+
+    const LightObject* FindShadowLight(UINT& index) const
+    {
+        const LightObject* found = nullptr;
+        UINT i = 0;
+
+        ForEachLight([&](const LightObject& l)
+            {
+                if (!l.Active) { return; }
+                if (l.Type == LightType::Directional) { found = &l; index = i; }
+                ++i;
+            });
+
+        return found;
     }
 };
 
