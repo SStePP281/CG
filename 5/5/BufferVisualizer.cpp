@@ -106,7 +106,7 @@ void BufferVisualizer::BuildPipeline()
 
 		CD3DX12_ROOT_PARAMETER params[RootCount];
 		params[RootPass].InitAsConstantBufferView(0);          // b0 cbPass
-		params[RootView].InitAsConstants(1, 1);                // b1 buffer index
+		params[RootView].InitAsConstants(2, 1);                // b1 buffer index
 		params[RootShadowCB].InitAsConstantBufferView(2);      // b2 cbShadow
 		params[RootGBuffer].InitAsDescriptorTable(1, &gbuffer);
 		params[RootShadow].InitAsDescriptorTable(1, &shadow);

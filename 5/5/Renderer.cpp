@@ -1068,6 +1068,8 @@ void Renderer::DrawRenderItemsShadow(const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB)
 	auto instanceBuffer = _currFrameResource->InstanceDataSB->Resource();
 	UINT instanceByteSize = sizeof(InstanceData);
 
+	_cascadeShadow->BindMeshPass(l, cascadeCB);
+
 	for (RenderItem* ri : _shadowRitems)
 	{
 		if (!ri || ri->ShadowInstanceCount == 0) { continue; }

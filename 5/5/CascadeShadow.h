@@ -29,6 +29,8 @@ public:
 
     DescriptorRange LightingTable() const override { return _table; }
 
+    void BindMeshPass(ID3D12GraphicsCommandList* cl, D3D12_GPU_VIRTUAL_ADDRESS cascadeCb);
+
 private:
     void BuildPipline(ID3D12Device* device);
 

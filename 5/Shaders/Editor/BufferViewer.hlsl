@@ -73,20 +73,26 @@ float4 PS(FullscreenVSOut pin) : SV_Target
         case VIEW_DEPTH:
             return float4(VisualizeDepth(viewZ).xxx, 1.0f);
         case VIEW_SHADOW:
-        {
+{
+                float shadow = 1.0f;
+
                 switch (gShadowMode)
                 {
-                    case SHADOW_MODE_NONE:
-                        break;
                     case SHADOW_MODE_CASCADE:
-                        return CalcCascadedShadow(posW, viewZ);
+                        shadow = CalcCascadedShadow(posW, viewZ);
                         break;
+
                     case SHADOW_MODE_RAYTRACING:
-                        return CalcRayTracedShadow(uint2(pin.PosH.xy));
+                        shadow = CalcRayTracedShadow(uint2(pin.PosH.xy));
+                        break;
+
+                    default:
                         break;
                 }
+
+                return float4(shadow.xxx, 1.0f);
             }
     }
 
-    return float4(1.0f, 0.0f, 1.0f, 1.0f);   // unknown buffer: magenta
+    return float4(1.0f, 0.0f, 1.0f, 1.0f);
 }

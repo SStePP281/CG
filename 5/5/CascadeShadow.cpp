@@ -91,11 +91,6 @@ void CascadeShadow::Render(const ShadowContext& ctx)
     const UINT stride = D3DUtil::CalcConstantBufferSize(sizeof(ShadowConstant));
     const auto base = ctx.Frame.ShadowCB->Resource()->GetGPUVirtualAddress();
 
-    cl->SetPipelineState(_psoShadow.Get());
-    cl->SetGraphicsRootSignature(_rootSignatureShadow.Get());
-    cl->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    cl->SetGraphicsRootConstantBufferView(1, base);
-
     for (UINT k = 0; k < CASCADE_COUNT; k++)
     {
         auto dsv = _dsv.Cpu(k);
@@ -104,6 +99,14 @@ void CascadeShadow::Render(const ShadowContext& ctx)
     }
 
     TransitToShaderRead(cl);
+}
+
+void CascadeShadow::BindMeshPass(ID3D12GraphicsCommandList* cl, D3D12_GPU_VIRTUAL_ADDRESS cascadeCb)
+{
+    cl->SetPipelineState(_psoShadow.Get());
+    cl->SetGraphicsRootSignature(_rootSignatureShadow.Get());
+    cl->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    cl->SetGraphicsRootConstantBufferView(1, cascadeCb);
 }
 
 void CascadeShadow::TransitToDepthWrite(ID3D12GraphicsCommandList* cl)
