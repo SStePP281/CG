@@ -234,9 +234,6 @@
     <ClCompile Include="AtmosphereData.cpp">
       <Filter>Assets</Filter>
     </ClCompile>
-    <ClCompile Include="RayTracing.cpp">
-      <Filter>Renderer</Filter>
-    </ClCompile>
     <ClCompile Include="RayTracingShadow.cpp">
       <Filter>Renderer\Shadow</Filter>
     </ClCompile>
@@ -485,9 +482,6 @@
     <ClInclude Include="AtmosphereRenderer.h">
       <Filter>Renderer</Filter>
     </ClInclude>
-    <ClInclude Include="RayTracing.h">
-      <Filter>Renderer</Filter>
-    </ClInclude>
     <ClInclude Include="BLAS.h">
       <Filter>Assets</Filter>
     </ClInclude>
@@ -502,6 +496,10 @@
       <Filter>Renderer\Shadow</Filter>
     </ClInclude>
     <ClInclude Include="TAA.h" />
+    <ClInclude Include="TAA.h" />
+    <ClInclude Include="NoShadow.h">
+      <Filter>Renderer\Shadow</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

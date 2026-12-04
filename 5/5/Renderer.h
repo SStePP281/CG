@@ -109,6 +109,8 @@ public:
     void SetViewFlags(const ViewFlags& flags) { _view = flags; }
     PostProcessRenderer& PostProcess() { return *_postProcess; }
 
+    RenderSettings GetRenderSettings() const { return RenderSettings(_renderSettings); }
+
 private:
     float AspectRatio() const { return (float)_display.Width / _display.Height; }
 

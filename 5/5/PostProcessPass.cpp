@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include "RayTracing.h"
 
 static constexpr UINT SCENE_TEXTURE_COUNT = 4;
 

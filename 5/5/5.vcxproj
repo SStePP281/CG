@@ -159,7 +159,6 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClCompile Include="AtmosphereRenderer.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="CascadeShadow.cpp" />
-    <ClCompile Include="RayTracing.cpp" />
     <ClCompile Include="RayTracingShadow.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="D3DUtil.cpp" />
@@ -233,9 +232,9 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="Mesh.h" />
     <ClInclude Include="MeshObject.h" />
     <ClInclude Include="Model.h" />
+    <ClInclude Include="NoShadow.h" />
     <ClInclude Include="Octree.h" />
     <ClInclude Include="ProjectSettingsPanel.h" />
-    <ClInclude Include="RayTracing.h" />
     <ClInclude Include="RayTracingShadow.h" />
     <ClInclude Include="ShaderTypes.h" />
     <ClInclude Include="ShadowSettingsSection.h" />

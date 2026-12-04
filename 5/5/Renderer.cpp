@@ -499,9 +499,8 @@ void Renderer::UpdateLightSB(const GameTimer& gt)
 
 	LightInfoConstants info = {};
 	info.LightCount = count;
-	info.ShadowsEnabled = (hasCaster && mode == ShadowMode::CascadedShadowMap) ? 1 : 0;   // t0,space1 + CalcShadow
-	info.RtShadowEnabled = (hasCaster && mode == ShadowMode::RayTraced) ? 1 : 0;           // t1,space1 + маска
-	info.RtShadowLight = casterIdx;
+	info.ShadowMode = hasCaster ? (UINT)mode : 0;
+	info.ShadowLightIndex = casterIdx;
 	_currFrameResource->LightInfoCB->CopyData(0, info);
 }
 

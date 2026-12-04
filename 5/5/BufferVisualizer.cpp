@@ -75,22 +75,22 @@ void BufferVisualizer::Draw(Renderer& renderer, DebugBuffer buffer)
 	l->SetGraphicsRootDescriptorTable(RootVelocity, renderer.GetVelocitySrv().Gpu());
 
 	const Resolution bb = _device->BackBufferSize();
+	const UINT shadowMode = (UINT)renderer.GetRenderSettings().Shadow.Mode;
 
 	ForEachTile(buffer, [&](UINT k, UINT count, DebugBuffer b)
 	{
-		// The viewport squeezes the fullscreen triangle into the tile, so the whole frame is shown scaled down.
 		D3D12_VIEWPORT vp = TileViewport(k, count, bb);
 		D3D12_RECT scissor = { (LONG)vp.TopLeftX, (LONG)vp.TopLeftY, (LONG)(vp.TopLeftX + vp.Width), (LONG)(vp.TopLeftY + vp.Height) };
 		l->RSSetViewports(1, &vp);
 		l->RSSetScissorRects(1, &scissor);
 
-		UINT index = (UINT)b;
-		l->SetGraphicsRoot32BitConstants(RootView, 1, &index, 0);
+		UINT viewConstants[2] = { (UINT)b, shadowMode};
+
+		l->SetGraphicsRoot32BitConstants(RootView, 2, viewConstants, 0);
 
 		l->DrawInstanced(3, 1, 0, 0);
 	});
 
-	// Restore the full screen for whatever draws next (ImGui sets its own, but don't rely on it).
 	D3D12_VIEWPORT full = { 0.0f, 0.0f, (float)bb.Width, (float)bb.Height, 0.0f, 1.0f };
 	D3D12_RECT fullRect = { 0, 0, (LONG)bb.Width, (LONG)bb.Height };
 	l->RSSetViewports(1, &full);
