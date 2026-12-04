@@ -33,7 +33,7 @@ public:
 public:
 	float SunAzimuth = 0.0f;
 	float SunElevation = 30.0f;
-	float SunRadius = 1.0f;
+	float SunRadius = 64.0f;
 	float SunIlluminance = 120000.0f;
 	XMFLOAT3 SunColor = XMFLOAT3(1.0f, 1.0f, 1.0f);
 

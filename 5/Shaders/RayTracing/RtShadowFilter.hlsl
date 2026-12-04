@@ -1,4 +1,4 @@
-#include "Common.hlsli"
+#include "../Common.hlsli"
 
 Texture2DArray<float2> gIn : register(t0);
 Texture2D<float> gDepth : register(t1);

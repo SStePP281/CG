@@ -103,6 +103,7 @@ void ShadowRayGen()
                     vis += p.visible;
                 }
                 gShadow[uint3(px, 0)] = float2(vis / n, NO_HIT);
+                break;
             }
         
         case FILTERED_METHOD:
@@ -113,6 +114,7 @@ void ShadowRayGen()
                 p.hitT = NO_HIT;
                 TraceRay(gScene, RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH, 0xFF, 0, 1, 0, ray, p);
                 gShadow[uint3(px, 0)] = float2(p.visible, min(p.hitT, NO_HIT));
+                break;
             }
     }
 }

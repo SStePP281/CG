@@ -60,6 +60,8 @@ private:
 	SlotPool<Blas> _blases;
 	Tlas _tlas;
 
+	UINT _frameCount = 0;
+
 private:
 	ComPtr<ID3D12Resource> _shaderTable;
 

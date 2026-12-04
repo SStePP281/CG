@@ -36,6 +36,8 @@ void RayTracingShadow::OnConfigChanged(GraphicsDevice& device, const ShadowConfi
 
 void RayTracingShadow::Update(const ShadowContext& ctx)
 {
+    _frameCount++;
+
     _hasLight = ctx.Light != nullptr;
     if (!_hasLight) { return; }
 
@@ -53,7 +55,7 @@ void RayTracingShadow::UpdateConstantBuffer(const ShadowContext& ctx)
     _rtShadowConstant.LightSize = tanf(XMConvertToRadians(ctx.Light->SourceRadius));
     _rtShadowConstant.MaxDist = 1000.0f;
     _rtShadowConstant.TMin = 1e-3f;
-    _rtShadowConstant.FrameIndex = ctx.Device.FrameIndex();
+    _rtShadowConstant.FrameIndex = _frameCount;
     _rtShadowConstant.RaysPerPixel = ctx.Settings.RtRaysPerPixel;
     _rtShadowConstant.MaxFilterRadius = ctx.Settings.RtMaxFilterRadius;
     _rtShadowConstant.Method = (UINT)ctx.Settings.RtMethod;
