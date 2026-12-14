@@ -41,7 +41,6 @@
 #include "TextureManager.h"
 #include "DeferredReleaseQueue.h"
 #include "FrameStats.h"
-#include "Material.h"
 #include "GameTimer.h"
 #include "Window.h"
 #include "Input.h"
@@ -50,6 +49,7 @@
 #include "Octree.h"
 #include "RenderView.h"
 #include "ShadowTechnique.h"
+#include "GeometryTechnique.h"
 
 class NoAA;
 class TAA; 
@@ -59,30 +59,11 @@ class NoShadow;
 class CascadeShadow;
 class RayTracingShadow;
 
+class ClassicGeometry;
+//class MeshShaderGeometry;
+
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
-
-struct RenderItem
-{
-    MeshGeometry* Geo;
-    MaterialHandle Material;
-
-    uint32_t SubmeshIndex;
-
-    std::vector<const MeshObject*> Scratch;
-
-    std::string UsedPso;
-
-    UINT IndexCount;
-    UINT StartIndexLocation;
-    int BaseVertexLocation;
-
-    UINT VisibleInstanceCount = 0;
-    UINT InstanceOffset = 0;
-
-    UINT ShadowInstanceCount = 0;
-    UINT ShadowInstanceOffset = 0;
-};
 
 class Renderer
 {
@@ -127,11 +108,9 @@ private:
     void UpdateTerrainCB(const GameTimer& gt);
     void UpdateInstanceData(const GameTimer& gt);
 
-    void BuildRootSignatureGBuffer();
     void BuildRootSignatureLightPass();
     void BuildRootSignatureTerrainPass();
 
-    void BuildGBufferPSO();
     void BuildLightPassPSO();
     void BuildTerrainPassPSO();
 
@@ -140,18 +119,15 @@ private:
     void BuildRenderItems();
     void BuildFrameResources();
 
-    void DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::vector<RenderItem*>& ritems);
-    void DrawTerrain(ID3D12GraphicsCommandList* cmdList);
-
     void DrawCascade(D3D12_GPU_VIRTUAL_ADDRESS cascadeCB);
-    void DrawRenderItemsShadow(const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB);
+
+    void DrawTerrain(ID3D12GraphicsCommandList* cmdList);
     void DrawTerrainShadow(const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB);
 
 private:
-    std::array<const CD3DX12_STATIC_SAMPLER_DESC, 7> GetStaticSamplers();
-
     AntiAliasing* GetAAByMode(AASettings::AAMode mode);
     ShadowTechnique* GetShadowTechniqueByMode(ShadowMode mode);
+    GeometryTechnique* GetGeometryTechniqueByMode(GeometrySettings::GeometryMode mode);
 
 private:
     Window* _window;
@@ -185,7 +161,6 @@ private:
     std::vector<std::unique_ptr<FrameResource>> _frameResources;
     FrameResource* _currFrameResource = nullptr;
 
-    ComPtr<ID3D12RootSignature> _rootSignatureGBuffer = nullptr;
     ComPtr<ID3D12RootSignature> _rootSignatureLightPass = nullptr;
     ComPtr<ID3D12RootSignature> _rootSignatureTerrainPass = nullptr;
 
@@ -218,6 +193,10 @@ private:
     std::unique_ptr<NoShadow> _noShadow;
     std::unique_ptr<CascadeShadow> _cascadeShadow;
     std::unique_ptr<RayTracingShadow> _rtShadow;
+
+    GeometryTechnique* _currentGeometry = nullptr;
+    std::unique_ptr<ClassicGeometry> _classicGeometry;
+    //std::unique_ptr<MeshShaderGeometry> _meshGeometry;
 
 private:
     ViewFlags _view;

@@ -28,11 +28,7 @@ public:
 
     DescriptorRange LightingTable() const override { return _table; }
 
-    void BindMeshPass(ID3D12GraphicsCommandList* cl, D3D12_GPU_VIRTUAL_ADDRESS cascadeCb);
-
 private:
-    void BuildPipline(ID3D12Device* device);
-
     void CreateTexture(ID3D12Device* device);
     void CreateViews(ID3D12Device* device);
 
@@ -53,10 +49,6 @@ private:
 
     UINT _textureSize = 0;
     float _aspect = 1.0f;
-
-private:
-    ComPtr<ID3D12RootSignature> _rootSignatureShadow = nullptr;
-    ComPtr<ID3D12PipelineState> _psoShadow = nullptr;
 };
 
 #endif // !CASCADE_SHADOW_HPP

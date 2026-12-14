@@ -159,6 +159,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClCompile Include="AtmosphereRenderer.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="CascadeShadow.cpp" />
+    <ClCompile Include="ClassicGeometry.cpp" />
     <ClCompile Include="RayTracingShadow.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="D3DUtil.cpp" />
@@ -217,6 +218,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="BLAS.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="CascadeShadow.h" />
+    <ClInclude Include="ClassicGeometry.h" />
     <ClInclude Include="DeferredReleaseQueue.h" />
     <ClInclude Include="DemoScene.h" />
     <ClInclude Include="DescriptorHeapAllocator.h" />
@@ -233,15 +235,17 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="Material.h" />
     <ClInclude Include="Mesh.h" />
     <ClInclude Include="MeshObject.h" />
-    <ClInclude Include="MeshShaderDrawer.h" />
+    <ClInclude Include="MeshShaderGeometry.h" />
     <ClInclude Include="Model.h" />
     <ClInclude Include="NoShadow.h" />
     <ClInclude Include="Octree.h" />
     <ClInclude Include="ProjectSettingsPanel.h" />
     <ClInclude Include="RayTracingShadow.h" />
+    <ClInclude Include="RenderItem.h" />
     <ClInclude Include="ShaderTypes.h" />
     <ClInclude Include="ShadowSettingsSection.h" />
     <ClInclude Include="ShadowTechnique.h" />
+    <ClInclude Include="StaticSamplers.h" />
     <ClInclude Include="ToneMapSettingsSection.h" />
     <ClInclude Include="ColorGradingSettingsSection.h" />
     <ClInclude Include="ExposureSettingsSection.h" />

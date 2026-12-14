@@ -100,6 +100,9 @@
     <Filter Include="Renderer\Geometry">
       <UniqueIdentifier>{7d97dd04-38b3-42bd-9ce9-53a5da860ccd}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Geometry\Common">
+      <UniqueIdentifier>{b58e7b82-8bcf-4261-a862-e1fe43639a59}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp">
@@ -242,6 +245,9 @@
     </ClCompile>
     <ClCompile Include="CascadeShadow.cpp">
       <Filter>Renderer\Shadow</Filter>
+    </ClCompile>
+    <ClCompile Include="ClassicGeometry.cpp">
+      <Filter>Renderer\Geometry</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -507,11 +513,21 @@
     <ClInclude Include="GeometrySettingsSection.h">
       <Filter>Editor\Panels\Settings\Sections</Filter>
     </ClInclude>
-    <ClInclude Include="MeshShaderDrawer.h">
+    <ClInclude Include="MeshShaderGeometry.h">
       <Filter>Renderer\Geometry</Filter>
     </ClInclude>
     <ClInclude Include="GeometryTechnique.h">
       <Filter>Renderer\Geometry</Filter>
+    </ClInclude>
+    <ClInclude Include="TAA.h" />
+    <ClInclude Include="ClassicGeometry.h">
+      <Filter>Renderer\Geometry</Filter>
+    </ClInclude>
+    <ClInclude Include="StaticSamplers.h">
+      <Filter>Renderer\Geometry\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="RenderItem.h">
+      <Filter>Renderer\Geometry\Common</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

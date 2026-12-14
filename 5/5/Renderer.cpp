@@ -26,6 +26,11 @@
 #include "CascadeShadow.h"
 #include "RayTracingShadow.h"
 
+#include "ClassicGeometry.h"
+#include "MeshShaderGeometry.h"
+#include "RenderItem.h"
+#include "StaticSamplers.h"
+
 #include "PathManager.h"
 
 using namespace DirectX;
@@ -128,20 +133,22 @@ bool Renderer::Initialize()
 
 		if (_renderSettings.Geometry.MeshShaderAvailable)
 		{
-
+			//_meshGeometry = std::make_unique<MeshShaderGeometry>();
 		}
+
+		_classicGeometry = std::make_unique<ClassicGeometry>(*_device, *_assets, _frameStats);
+
+		_currentGeometry = GetGeometryTechniqueByMode(_renderSettings.Geometry.Mode);
 	}
 
 	BuildRenderItems();
 	BuildFrameResources();
 
-	BuildRootSignatureGBuffer();
 	BuildRootSignatureLightPass();
 	BuildRootSignatureTerrainPass();
 
 	BuildShadersAndInputLayout();
 
-	BuildGBufferPSO();
 	BuildLightPassPSO();
 	BuildTerrainPassPSO();
 
@@ -290,7 +297,10 @@ void Renderer::Draw(const GameTimer& gt)
 	auto dsv = _gBuffer->Textures[(UINT)GBufferIndex::Depth].DSV.Cpu();
 	l->OMSetRenderTargets((UINT)rtvs.size(), rtvs.data(), FALSE, &dsv);
 	
-	DrawRenderItems(l, _opaqueRitems);
+	const GeometryFrame gf{ *_currFrameResource, _renderSettings, _view };
+
+	_currentGeometry->DrawGBuffer(gf, _opaqueRitems);
+
 	DrawTerrain(l);
 
 	_gBuffer->TransitToLightRenderingState(l);
@@ -611,63 +621,6 @@ void Renderer::UpdateInstanceData(const GameTimer& gt)
 	assert(offset <= 10000 && "InstanceDataSB overflow");
 }
 
-void Renderer::BuildRootSignatureGBuffer()
-{
-	CD3DX12_DESCRIPTOR_RANGE albedoRange; 
-	albedoRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
-
-	CD3DX12_DESCRIPTOR_RANGE normalRange; 
-	normalRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1);
-
-	CD3DX12_DESCRIPTOR_RANGE metallicRange;
-	metallicRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 2);
-
-	CD3DX12_DESCRIPTOR_RANGE roughnessRange;
-	roughnessRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 3);
-
-	CD3DX12_DESCRIPTOR_RANGE aoRange;
-	aoRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 4);
-
-	CD3DX12_DESCRIPTOR_RANGE dispRange;
-	dispRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 5);
-
-	CD3DX12_ROOT_PARAMETER slotRootParameter[11];
-	slotRootParameter[0].InitAsDescriptorTable(1, &albedoRange, D3D12_SHADER_VISIBILITY_ALL);    // t0 albedo
-	slotRootParameter[1].InitAsDescriptorTable(1, &normalRange, D3D12_SHADER_VISIBILITY_ALL);    // t1 normal
-	slotRootParameter[2].InitAsDescriptorTable(1, &metallicRange, D3D12_SHADER_VISIBILITY_ALL);  // t2 metallic
-	slotRootParameter[3].InitAsDescriptorTable(1, &roughnessRange, D3D12_SHADER_VISIBILITY_ALL); // t3 roughness
-	slotRootParameter[4].InitAsDescriptorTable(1, &aoRange, D3D12_SHADER_VISIBILITY_ALL);        // t4 ao
-	slotRootParameter[5].InitAsDescriptorTable(1, &dispRange, D3D12_SHADER_VISIBILITY_ALL);      // t5 displacement
-
-	slotRootParameter[6].InitAsConstantBufferView(0);                                            // b0 cbPass
-	slotRootParameter[7].InitAsConstantBufferView(1);                                            // b1 cbMaterial
-	slotRootParameter[8].InitAsConstantBufferView(2);                                            // b2 cbTessellation
-	slotRootParameter[9].InitAsConstantBufferView(3);                                            // b3 cbDisplacement
-
-	slotRootParameter[10].InitAsShaderResourceView(3, 1, D3D12_SHADER_VISIBILITY_ALL);           // t3 space1 instances
-
-	auto staticSamplers = GetStaticSamplers();
-
-	CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(11, slotRootParameter, (UINT)staticSamplers.size(), staticSamplers.data(), D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
-
-	ComPtr<ID3DBlob> serializedRootSig = nullptr;
-	ComPtr<ID3DBlob> errorBlob = nullptr;
-	HRESULT hr = D3D12SerializeRootSignature(&rootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1, serializedRootSig.GetAddressOf(), errorBlob.GetAddressOf());
-
-	if (errorBlob != nullptr)
-	{
-		OutputDebugStringA((char*)errorBlob->GetBufferPointer());
-	}
-
-	ThrowIfFailed(hr);
-
-	ThrowIfFailed(_device->Device()->CreateRootSignature(0,
-		serializedRootSig->GetBufferPointer(),
-		serializedRootSig->GetBufferSize(),
-		IID_PPV_ARGS(&_rootSignatureGBuffer)
-	));
-}
-
 void Renderer::BuildRootSignatureLightPass()
 {
 	CD3DX12_DESCRIPTOR_RANGE gbufferRange;
@@ -746,59 +699,6 @@ void Renderer::BuildRootSignatureTerrainPass()
 		serializedRootSig->GetBufferSize(),
 		IID_PPV_ARGS(&_rootSignatureTerrainPass)
 	));
-}
-
-void Renderer::BuildGBufferPSO()
-{
-	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
-	ZeroMemory(&psoDesc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
-
-	psoDesc.InputLayout = { _inputLayout.data(), (UINT)_inputLayout.size() };
-	psoDesc.pRootSignature = _rootSignatureGBuffer.Get();
-
-	psoDesc.VS =
-	{
-		reinterpret_cast<BYTE*>(_shaders["gbufferVS"]->GetBufferPointer()),
-		_shaders["gbufferVS"]->GetBufferSize()
-	};
-	psoDesc.HS =
-	{
-		reinterpret_cast<BYTE*>(_shaders["gbufferHS"]->GetBufferPointer()),
-		_shaders["gbufferHS"]->GetBufferSize()
-	};
-	psoDesc.DS =
-	{
-		reinterpret_cast<BYTE*>(_shaders["gbufferDS"]->GetBufferPointer()),
-		_shaders["gbufferDS"]->GetBufferSize()
-	};
-	psoDesc.PS =
-	{
-		reinterpret_cast<BYTE*>(_shaders["gbufferPS"]->GetBufferPointer()),
-		_shaders["gbufferPS"]->GetBufferSize()
-	};
-
-	psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
-	psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
-	psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
-
-	psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH;
-
-	psoDesc.SampleMask = UINT_MAX;
-	psoDesc.SampleDesc.Count = 1;
-	psoDesc.SampleDesc.Quality = 0;
-
-	psoDesc.NumRenderTargets = 4;
-	psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;       // Albedo
-	psoDesc.RTVFormats[1] = DXGI_FORMAT_R32G32B32A32_FLOAT;   // Normal
-	psoDesc.RTVFormats[2] = DXGI_FORMAT_R8G8B8A8_UNORM;       // MatData
-	psoDesc.RTVFormats[3] = DXGI_FORMAT_R16G16_FLOAT;         // Velocity 
-
-	psoDesc.DSVFormat = GBuffer::DEPTH_DSV_FORMAT;
-
-	ThrowIfFailed(_device->Device()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&_psos["gbuffer"])));
-
-	psoDesc.RasterizerState.FillMode = D3D12_FILL_MODE_WIREFRAME;
-	ThrowIfFailed(_device->Device()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&_psos["gbufferWire"])));
 }
 
 void Renderer::BuildLightPassPSO()
@@ -917,12 +817,6 @@ void Renderer::BuildTerrainPassPSO()
 
 void Renderer::BuildShadersAndInputLayout()
 {
-	_shaders["gbufferVS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/GBuffer.hlsl", nullptr, "VS", "vs_5_1");
-	_shaders["gbufferPS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/GBuffer.hlsl", nullptr, "PS", "ps_5_1");
-
-	_shaders["gbufferHS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/GBufferHS.hlsl", nullptr, "HS", "hs_5_1");
-	_shaders["gbufferDS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/GBufferDS.hlsl", nullptr, "DS", "ds_5_1");
-
 	_shaders["lightVS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/LightPass.hlsl", nullptr, "VS", "vs_5_1");
 	_shaders["lightPS"] = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/LightPass.hlsl", nullptr, "PS", "ps_5_1");
 
@@ -1003,96 +897,11 @@ void Renderer::BuildRenderItems()
 	_builtWorldVersion = _world->Version();
 }
 
-void Renderer::DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::vector<RenderItem*>& ritems)
-{
-	cmdList->SetPipelineState(_psos[_view.Mode == ViewMode::Wireframe ? "gbufferWire" : "gbuffer"].Get());
-	cmdList->SetGraphicsRootSignature(_rootSignatureGBuffer.Get());
-
-	auto passCB = _currFrameResource->PassCB->Resource();
-	auto tessCB = _currFrameResource->TessellationCB->Resource();
-	auto dispCB = _currFrameResource->DisplacementCB->Resource();
-
-	cmdList->SetGraphicsRootConstantBufferView(6, passCB->GetGPUVirtualAddress());  // b0
-	cmdList->SetGraphicsRootConstantBufferView(8, tessCB->GetGPUVirtualAddress());  // b2
-	cmdList->SetGraphicsRootConstantBufferView(9, dispCB->GetGPUVirtualAddress());  // b3
-
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST);
-
-	auto matCB = _currFrameResource->MaterialCB->Resource();
-	UINT matCBByteSize = D3DUtil::CalcConstantBufferSize(sizeof(MaterialConstants));
-
-	auto instanceBuffer = _currFrameResource->InstanceDataSB->Resource();
-	UINT instanceByteSize = sizeof(InstanceData);
-
-	for (RenderItem* ri : ritems)
-	{
-		if (!ri || ri->VisibleInstanceCount == 0) { continue; }
-
-		const Material* mat = _assets->GetMaterial(ri->Material);
-		if (!mat) { continue; }
-
-		auto vertexBuffer = ri->Geo->VertexBufferView();
-		cmdList->IASetVertexBuffers(0, 1, &vertexBuffer);
-
-		auto indexBuffer = ri->Geo->IndexBufferView();
-		cmdList->IASetIndexBuffer(&indexBuffer);
-
-		cmdList->SetGraphicsRootDescriptorTable(0, _assets->Textures().Srv(mat->AlbedoMap, DefaultTex::Albedo));                  // t0 albedo
-		cmdList->SetGraphicsRootDescriptorTable(1, _assets->Textures().Srv(mat->NormalMap, DefaultTex::Normal));                  // t1 normal
-		cmdList->SetGraphicsRootDescriptorTable(2, _assets->Textures().Srv(mat->MetallicMap, DefaultTex::Metallic));              // t2 metallic
-		cmdList->SetGraphicsRootDescriptorTable(3, _assets->Textures().Srv(mat->RoughnessMap, DefaultTex::Roughness));            // t3 roughness
-		cmdList->SetGraphicsRootDescriptorTable(4, _assets->Textures().Srv(mat->AOMap, DefaultTex::AO));                          // t4 ao
-		cmdList->SetGraphicsRootDescriptorTable(5, _assets->Textures().Srv(mat->DisplacementMap, DefaultTex::Displacement));      // t5 displacement
-
-		D3D12_GPU_VIRTUAL_ADDRESS matCBAddr = matCB->GetGPUVirtualAddress() + ri->Material.Index * matCBByteSize;
-		cmdList->SetGraphicsRootConstantBufferView(7, matCBAddr);    // b1 cbMaterial
-
-		D3D12_GPU_VIRTUAL_ADDRESS instAddr = instanceBuffer->GetGPUVirtualAddress() + ri->InstanceOffset * instanceByteSize;
-		cmdList->SetGraphicsRootShaderResourceView(10, instAddr);    // t3 space1
-
-		cmdList->DrawIndexedInstanced(ri->IndexCount, ri->VisibleInstanceCount, ri->StartIndexLocation, ri->BaseVertexLocation, 0);
-		
-		_frameStats.DrawCalls++;
-		_frameStats.Triangles += ri->IndexCount / 3 * ri->VisibleInstanceCount;
-	}
-}
-
 void Renderer::DrawCascade(D3D12_GPU_VIRTUAL_ADDRESS cascadeCB)
 {
-	DrawRenderItemsShadow(cascadeCB);
+	_currentGeometry->DrawShadow({ *_currFrameResource, _renderSettings, _view }, _shadowRitems, cascadeCB);
 
-	if (_renderSettings.Shadow.EnableTerrainShadow)
-	{
-		DrawTerrainShadow(cascadeCB);
-	}
-}
-
-void Renderer::DrawRenderItemsShadow(const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB)
-{
-	ID3D12GraphicsCommandList* l = _device->CommandList();
-
-	auto instanceBuffer = _currFrameResource->InstanceDataSB->Resource();
-	UINT instanceByteSize = sizeof(InstanceData);
-
-	_cascadeShadow->BindMeshPass(l, cascadeCB);
-
-	for (RenderItem* ri : _shadowRitems)
-	{
-		if (!ri || ri->ShadowInstanceCount == 0) { continue; }
-
-		auto vertexBuffer = ri->Geo->VertexBufferView();
-		l->IASetVertexBuffers(0, 1, &vertexBuffer);
-
-		auto indexBuffer = ri->Geo->IndexBufferView();
-		l->IASetIndexBuffer(&indexBuffer);
-
-		D3D12_GPU_VIRTUAL_ADDRESS instAddress = instanceBuffer->GetGPUVirtualAddress() + (ri->ShadowInstanceOffset * instanceByteSize);
-		l->SetGraphicsRootShaderResourceView(0, instAddress);
-
-		l->DrawIndexedInstanced(ri->IndexCount, ri->ShadowInstanceCount, ri->StartIndexLocation, ri->BaseVertexLocation, 0);
-	
-		_frameStats.ShadowDraws++;
-	}
+	if (_renderSettings.Shadow.EnableTerrainShadow) { DrawTerrainShadow(cascadeCB); }
 }
 
 void Renderer::DrawTerrain(ID3D12GraphicsCommandList* cmdList)
@@ -1166,71 +975,6 @@ void Renderer::DrawTerrainShadow(const D3D12_GPU_VIRTUAL_ADDRESS& cascadeCB)
 	}
 }
 
-std::array<const CD3DX12_STATIC_SAMPLER_DESC, 7> Renderer::GetStaticSamplers()
-{
-	const CD3DX12_STATIC_SAMPLER_DESC pointWrap(
-		0, // shaderRegister
-		D3D12_FILTER_MIN_MAG_MIP_POINT, // filter
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP,  // addressU
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP,  // addressV
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP); // addressW
-
-	const CD3DX12_STATIC_SAMPLER_DESC pointClamp(
-		1, // shaderRegister
-		D3D12_FILTER_MIN_MAG_MIP_POINT, // filter
-		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,  // addressU
-		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,  // addressV
-		D3D12_TEXTURE_ADDRESS_MODE_CLAMP); // addressW
-
-	const CD3DX12_STATIC_SAMPLER_DESC linearWrap(
-		2, // shaderRegister
-		D3D12_FILTER_MIN_MAG_MIP_LINEAR, // filter
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP,  // addressU
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP,  // addressV
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP); // addressW
-
-	const CD3DX12_STATIC_SAMPLER_DESC linearClamp(
-		3, // shaderRegister
-		D3D12_FILTER_MIN_MAG_MIP_LINEAR, // filter
-		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,  // addressU
-		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,  // addressV
-		D3D12_TEXTURE_ADDRESS_MODE_CLAMP); // addressW
-
-	const CD3DX12_STATIC_SAMPLER_DESC anisotropicWrap(
-		4, // shaderRegister
-		D3D12_FILTER_ANISOTROPIC, // filter
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP,  // addressU
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP,  // addressV
-		D3D12_TEXTURE_ADDRESS_MODE_WRAP,  // addressW
-		0.0f,                             // mipLODBias
-		8);                               // maxAnisotropy
-
-	const CD3DX12_STATIC_SAMPLER_DESC anisotropicClamp(
-		5, // shaderRegister
-		D3D12_FILTER_ANISOTROPIC, // filter
-		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,  // addressU
-		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,  // addressV
-		D3D12_TEXTURE_ADDRESS_MODE_CLAMP,  // addressW
-		0.0f,                              // mipLODBias
-		8);                                // maxAnisotropy
-
-	const CD3DX12_STATIC_SAMPLER_DESC shadow(
-		6,
-		D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT,
-		D3D12_TEXTURE_ADDRESS_MODE_BORDER,
-		D3D12_TEXTURE_ADDRESS_MODE_BORDER,
-		D3D12_TEXTURE_ADDRESS_MODE_BORDER,
-		0.0f,
-		16,
-		D3D12_COMPARISON_FUNC_LESS_EQUAL,
-		D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK);
-
-	return {
-		pointWrap, pointClamp,
-		linearWrap, linearClamp,
-		anisotropicWrap, anisotropicClamp, shadow };
-}
-
 AntiAliasing* Renderer::GetAAByMode(AASettings::AAMode mode)
 {
 	switch (mode)
@@ -1256,6 +1000,19 @@ ShadowTechnique* Renderer::GetShadowTechniqueByMode(ShadowMode mode)
 		return static_cast<ShadowTechnique*>(_cascadeShadow.get());
 	case ShadowMode::RayTraced:
 		return static_cast<ShadowTechnique*>(_rtShadow.get());
+	default:
+		return nullptr;
+	}
+}
+
+GeometryTechnique* Renderer::GetGeometryTechniqueByMode(GeometrySettings::GeometryMode mode)
+{
+	switch (mode)
+	{
+	case GeometrySettings::GeometryMode::Classic:
+		return static_cast<ClassicGeometry*>(_classicGeometry.get());
+	case GeometrySettings::GeometryMode::MeshShader:
+		//return static_cast<MeshShaderGeometry*>(_meshGeometry.get());
 	default:
 		return nullptr;
 	}

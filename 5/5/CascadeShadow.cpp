@@ -14,8 +14,6 @@ CascadeShadow::CascadeShadow(ShadowConfig& config, GraphicsDevice& device, World
     _table = device.Srv().Allocate(2);
     _dsv = device.Dsv().Allocate(CASCADE_COUNT);
 
-    BuildPipline(device.Device());
-
     CreateTexture(device.Device());
     CreateViews(device.Device());
 }
@@ -99,14 +97,6 @@ void CascadeShadow::Render(const ShadowContext& ctx)
     }
 
     TransitToShaderRead(cl);
-}
-
-void CascadeShadow::BindMeshPass(ID3D12GraphicsCommandList* cl, D3D12_GPU_VIRTUAL_ADDRESS cascadeCb)
-{
-    cl->SetPipelineState(_psoShadow.Get());
-    cl->SetGraphicsRootSignature(_rootSignatureShadow.Get());
-    cl->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    cl->SetGraphicsRootConstantBufferView(1, cascadeCb);
 }
 
 void CascadeShadow::TransitToDepthWrite(ID3D12GraphicsCommandList* cl)
@@ -231,70 +221,5 @@ void CascadeShadow::Update(const ShadowContext& ctx)
         sc.Distances = { cascadeFars[0], cascadeFars[1], cascadeFars[2], 0.0f };
 
         cb->CopyData(cascade, sc);
-    }
-}
-
-void CascadeShadow::BuildPipline(ID3D12Device* device)
-{
-    {
-        CD3DX12_ROOT_PARAMETER slotRootParameter[2];
-        slotRootParameter[0].InitAsShaderResourceView(0, 1);
-        slotRootParameter[1].InitAsConstantBufferView(0);
-
-        CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(2, slotRootParameter, 0, 0, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
-
-        ComPtr<ID3DBlob> serializedRootSig = nullptr;
-        ComPtr<ID3DBlob> errorBlob = nullptr;
-        HRESULT hr = D3D12SerializeRootSignature(&rootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1, serializedRootSig.GetAddressOf(), errorBlob.GetAddressOf());
-
-        if (errorBlob != nullptr)
-        {
-            OutputDebugStringA((char*)errorBlob->GetBufferPointer());
-        }
-
-        ThrowIfFailed(hr);
-
-        ThrowIfFailed(device->CreateRootSignature(0,serializedRootSig->GetBufferPointer(), serializedRootSig->GetBufferSize(), IID_PPV_ARGS(&_rootSignatureShadow)));
-    }
-
-    {
-        D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
-        ZeroMemory(&psoDesc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
-
-        std::vector<D3D12_INPUT_ELEMENT_DESC> inputLayout = 
-        {
-            { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 0,  D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-            { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-            { "TANGENT",  0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 24, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-            { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, 40, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
-        };
-
-        psoDesc.InputLayout = { inputLayout.data(), (UINT)inputLayout.size() };
-
-        psoDesc.pRootSignature = _rootSignatureShadow.Get();
-        psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
-
-        ComPtr<ID3DBlob> shader = D3DUtil::CompileShader(LOCAL_PATH_W + L"Shaders/Shadow.hlsl", nullptr, "VS", "vs_5_1");
-        psoDesc.VS =
-        {
-            reinterpret_cast<BYTE*>(shader->GetBufferPointer()), shader->GetBufferSize()
-        };
-
-        psoDesc.SampleMask = UINT_MAX;
-        psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-        psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
-        psoDesc.RasterizerState.DepthBias = 5000;
-        psoDesc.RasterizerState.SlopeScaledDepthBias = 1.5f;
-        psoDesc.RasterizerState.DepthBiasClamp = 0.0f;
-        psoDesc.RasterizerState.DepthClipEnable = FALSE;
-
-        psoDesc.NumRenderTargets = 0;
-        psoDesc.SampleDesc.Count = 1;
-        psoDesc.SampleDesc.Quality = 0;
-
-        psoDesc.RTVFormats[0] = DXGI_FORMAT_UNKNOWN;
-        psoDesc.DSVFormat = DEPTH_DSV_FORMAT;
-
-        ThrowIfFailed(device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&_psoShadow)));
     }
 }
