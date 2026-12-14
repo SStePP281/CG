@@ -12,6 +12,13 @@
 #include <algorithm>
 #include <cctype>
 
+#include <DirectXMesh.h>
+
+#include "GraphicsDevice.h"
+#include "Mesh.h"
+#include "D3DUtil.h"
+#include "ThrowIfFaild.h"
+
 using namespace DirectX;
 
 namespace
@@ -166,6 +173,7 @@ namespace
         sub.Name = mesh->mName.length > 0 ? mesh->mName.C_Str() : "submesh_" + std::to_string(meshInfo.Submeshes.size());
         sub.MaterialName = materialName;
         sub.VertexOffset = vertexOffset;
+        sub.VertexCount = mesh->mNumVertices;
         sub.IndexOffset = indexOffset;
         sub.IndexCount = mesh->mNumFaces * 3;
         sub.Bounds = submeshBounds;
@@ -197,4 +205,94 @@ ModelParse::MeshInfo ModelParse::LoadOBJ(const std::string& path)
     ParseNodeHelper(scene->mRootNode, scene, meshInfo);
 
     return meshInfo;
+}
+
+namespace
+{
+    template<typename T>
+    ComPtr<ID3D12Resource> Upload(GraphicsDevice& device, const std::vector<T>& data)
+    {
+        ComPtr<ID3D12Resource> upload;
+        ComPtr<ID3D12Resource> gpu = D3DUtil::CreateDefaultBuffer(device.Device(), device.CommandList(), data.data(), (UINT)(data.size() * sizeof(T)), upload);
+
+        device.Release().Push(upload);
+        return gpu;
+    }
+
+    void CreateStructuredSrv(GraphicsDevice& device, ID3D12Resource* res, UINT count, UINT stride, D3D12_CPU_DESCRIPTOR_HANDLE h)
+    {
+        D3D12_SHADER_RESOURCE_VIEW_DESC d = {};
+        d.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
+        d.Format = DXGI_FORMAT_UNKNOWN;
+        d.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+        d.Buffer.FirstElement = 0;
+        d.Buffer.NumElements = count;
+        d.Buffer.StructureByteStride = stride;
+        device.Device()->CreateShaderResourceView(res, &d, h);
+    }
+}
+
+MeshletBuffers MeshletBuilder::Build(GraphicsDevice& device, const ModelParse::MeshInfo& info, MeshGeometry& geo)
+{
+    std::vector<DirectX::Meshlet> meshlets;
+    std::vector<uint32_t> uniqueVertexIB;
+    std::vector<DirectX::MeshletTriangle> prims;
+    std::vector<DirectX::CullData> cull;
+
+    std::vector<XMFLOAT3> positions;
+
+    for (size_t i = 0; i < info.Submeshes.size(); ++i)
+    {
+        const ModelParse::SubmeshInfo& sm = info.Submeshes[i];
+
+        positions.clear();
+        positions.reserve(sm.VertexCount);
+        for (UINT v = 0; v < sm.VertexCount; ++v)
+        {
+            positions.push_back(info.Vertices[sm.VertexOffset + v].Pos);
+        }
+
+        const uint32_t* indices = &info.Indices32[sm.IndexOffset];
+        const size_t faceCount = sm.IndexCount / 3;
+
+        std::vector<DirectX::Meshlet> m;
+        std::vector<uint8_t> uvb;
+        std::vector<DirectX::MeshletTriangle> p;
+        std::vector<DirectX::CullData> c;
+
+        ThrowIfFailed(DirectX::ComputeMeshlets(indices, faceCount, positions.data(), positions.size(), nullptr, m, uvb, p, MAX_VERTS, MAX_PRIMS));
+
+        const uint32_t* uvb32 = reinterpret_cast<const uint32_t*>(uvb.data());
+        const size_t uvb32Count = uvb.size() / sizeof(uint32_t);
+
+        c.resize(m.size());
+        ThrowIfFailed(DirectX::ComputeCullData(positions.data(), positions.size(), m.data(), m.size(), uvb32, uvb32Count, p.data(), p.size(), c.data()));
+
+        const UINT vertBase = (UINT)uniqueVertexIB.size();
+        const UINT primBase = (UINT)prims.size();
+        for (auto& x : m) { x.VertOffset += vertBase; x.PrimOffset += primBase; }
+
+        geo.Submeshes[i].MeshletOffset = (UINT)meshlets.size();
+        geo.Submeshes[i].MeshletCount = (UINT)m.size();
+
+        meshlets.insert(meshlets.end(), m.begin(), m.end());
+        uniqueVertexIB.insert(uniqueVertexIB.end(), uvb32, uvb32 + uvb32Count);
+        prims.insert(prims.end(), p.begin(), p.end());
+        cull.insert(cull.end(), c.begin(), c.end());
+    }
+
+    MeshletBuffers out;
+    out.Meshlets = Upload(device, meshlets);
+    out.UniqueVertexIB = Upload(device, uniqueVertexIB);
+    out.PrimitiveIB = Upload(device, prims);
+    out.CullData = Upload(device, cull);
+
+    out.Srv = device.Srv().Allocate(5);
+    CreateStructuredSrv(device, out.Meshlets.Get(), (UINT)meshlets.size(), sizeof(DirectX::Meshlet), out.Srv.Cpu(0));
+    CreateStructuredSrv(device, out.UniqueVertexIB.Get(), (UINT)uniqueVertexIB.size(), sizeof(uint32_t), out.Srv.Cpu(1));
+    CreateStructuredSrv(device, out.PrimitiveIB.Get(), (UINT)prims.size(), sizeof(DirectX::MeshletTriangle), out.Srv.Cpu(2));
+    CreateStructuredSrv(device, out.CullData.Get(), (UINT)cull.size(), sizeof(DirectX::CullData), out.Srv.Cpu(3));
+    CreateStructuredSrv(device, geo.VertexBufferGPU.Get(), geo.VertexBufferByteSize / geo.VertexByteStride, geo.VertexByteStride, out.Srv.Cpu(4));
+
+    return out;
 }

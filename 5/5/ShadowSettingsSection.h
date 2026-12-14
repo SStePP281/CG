@@ -15,8 +15,8 @@ public:
 
 		switch (_s.Mode)
 		{
-		case ShadowMode::CascadedShadowMap: DrawCascaded(); break;
-		case ShadowMode::RayTraced:         DrawRayTraced(); break;
+		case ShadowMode::CascadedShadowMap: DrawClassic(); break;
+		case ShadowMode::RayTraced:         DrawMeshShader(); break;
 		default: break;
 		}
 	}
@@ -40,7 +40,7 @@ private:
 		if (!_s.RtAvailable) { ImGui::TextDisabled("Ray tracing: not supported on this device"); }
 	}
 
-	void DrawCascaded()
+	void DrawClassic()
 	{
 		ImGui::Checkbox("Terrain Shadows", &_s.EnableTerrainShadow);
 
@@ -59,7 +59,7 @@ private:
 		ImGui::SliderFloat("Depth Bias", &_s.DepthBias, 0.0f, 0.01f, "%.4f");
 	}
 
-	void DrawRayTraced()
+	void DrawMeshShader()
 	{
 		static const char* methods[] = { "Stochastic (TAA / DLSS)", "Filtered (screen-space blur)" };
 		int method = (int)_s.RtMethod;

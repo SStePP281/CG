@@ -12,12 +12,15 @@
 #include "MathHelper.h"
 #include "Mesh.h"
 
+class GraphicsDevice;
+
+struct MeshGeometry;
+struct MeshletBuffers;
+
 using namespace DirectX;
 
-class ModelParse
+namespace ModelParse
 {
-public:
-
 	using uint16 = std::uint16_t;
 	using uint32 = std::uint32_t;
 
@@ -28,6 +31,8 @@ public:
 		BoundingBox Bounds;
 
 		UINT VertexOffset = 0;
+		UINT VertexCount = 0;
+
 		UINT IndexOffset = 0;
 		UINT IndexCount = 0;
 	};
@@ -62,5 +67,12 @@ public:
 
 	MeshInfo LoadOBJ(const std::string& path);
 };
+
+namespace MeshletBuilder
+{
+	constexpr UINT MAX_VERTS = 64, MAX_PRIMS = 128;
+
+	MeshletBuffers Build(GraphicsDevice& device, const ModelParse::MeshInfo& info, MeshGeometry& geo);
+}
 
 #endif // !MODEL_PARSE_HPP

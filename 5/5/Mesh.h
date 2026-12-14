@@ -8,6 +8,8 @@
 #include <DirectXMath.h>
 #include <DirectXCollision.h>
 
+#include "DescriptorHeapAllocator.h"
+
 using Microsoft::WRL::ComPtr;
 
 struct Vertex
@@ -18,6 +20,18 @@ struct Vertex
 	DirectX::XMFLOAT2 TexC;
 };
 
+struct MeshletBuffers
+{
+    ComPtr<ID3D12Resource> Meshlets;
+    ComPtr<ID3D12Resource> UniqueVertexIB;
+    ComPtr<ID3D12Resource> PrimitiveIB;
+    ComPtr<ID3D12Resource> CullData;
+
+    DescriptorRange Srv;
+
+    bool Valid() const { return Meshlets != nullptr; }
+};
+
 struct Submesh
 {
 	std::string Name;
@@ -25,6 +39,9 @@ struct Submesh
 	UINT IndexCount = 0;
 	UINT StartIndexLocation = 0;
 	INT BaseVertexLocation = 0;
+
+    UINT MeshletOffset = 0;
+    UINT MeshletCount = 0;
 
 	DirectX::BoundingBox Bounds;
 };
@@ -35,6 +52,8 @@ struct MeshGeometry
 
     ComPtr<ID3D12Resource> VertexBufferGPU;
     ComPtr<ID3D12Resource> IndexBufferGPU;
+
+    MeshletBuffers Meshlets;
 
     UINT VertexByteStride = 0;
     UINT VertexBufferByteSize = 0;

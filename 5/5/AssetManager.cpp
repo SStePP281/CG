@@ -18,8 +18,7 @@ ModelHandle AssetManager::LoadModel(const std::string& path)
     ModelHandle existing = FindModel(path);
     if (existing.Valid()) { return existing; }
 
-    ModelParse parser;
-    ModelParse::MeshInfo meshData = parser.LoadOBJ(path);
+    ModelParse::MeshInfo meshData = ModelParse::LoadOBJ(path);
 
     LoadTextures(meshData);
     auto matByName = CreateMaterials(meshData);
@@ -130,6 +129,11 @@ std::unique_ptr<Model> AssetManager::CreateModel(const ModelParse::MeshInfo& mes
         s.Bounds = sub.Bounds;
 
         geo->Submeshes.push_back(s);
+    }
+
+    if (_device.Supports(FeatureSupportFlag::MeshShaderPipline))
+    {
+        geo->Meshlets = MeshletBuilder::Build(_device, meshData, *geo);
     }
 
     auto model = std::make_unique<Model>();

@@ -9,8 +9,6 @@
 
 using ShadowMode = ShadowSettings::ShadowMode;
 
-enum class ShadowStage { BeforeGeometry, AfterGeometry };
-
 struct ShadowConfig
 {
     ShadowSettings Settings;
@@ -34,7 +32,6 @@ public:
     virtual ~ShadowTechnique() = default;
 
     virtual ShadowMode GetMode() const = 0;
-    virtual ShadowStage Stage() const = 0;
 
     virtual void OnConfigChanged(GraphicsDevice&, const ShadowConfig&) {}
     virtual void Update(const ShadowContext&) {}

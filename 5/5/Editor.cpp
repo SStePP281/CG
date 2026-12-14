@@ -7,6 +7,7 @@
 
 #include "DisplaySettingsSection.h"
 #include "AASettingsSection.h"
+#include "GeometrySettingsSection.h"
 #include "ShadowSettingsSection.h"
 #include "ToneMapSettingsSection.h"
 #include "ColorGradingSettingsSection.h"
@@ -33,6 +34,7 @@ Editor::Editor(Window& window, Input& input, GraphicsDevice& device, World& worl
 	{
 		_projectSettings = &_gui->AddPanel<ProjectSettingsPanel>();
 		_projectSettings->AddSection<DisplaySettingsSection>(_renderSettings.Display, _device->SupportedResolutions());
+		_projectSettings->AddSection<GeometrySettingsSection>(_renderSettings.Geometry);
 		_projectSettings->AddSection<AASettingsSection>(_renderSettings.AA);
 		_projectSettings->AddSection<ShadowSettingsSection>(_renderSettings.Shadow);
 		_projectSettings->AddSection<ExposureSettingsSection>(_renderSettings.Exposure);

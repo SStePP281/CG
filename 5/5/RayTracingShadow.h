@@ -23,7 +23,6 @@ public:
 	RayTracingShadow(ShadowConfig& config, GraphicsDevice& device, World& world, AssetManager& assets, GBuffer& gbuffer);
 
 	ShadowMode GetMode() const override { return ShadowMode::RayTraced; }
-	ShadowStage Stage() const override { return ShadowStage::AfterGeometry; }
 
 	void OnConfigChanged(GraphicsDevice& device, const ShadowConfig& config) override;
 	void Update(const ShadowContext& ctx) override;
@@ -35,7 +34,7 @@ private:
 	void BuildResources(ID3D12Device* device);
 	void BuildViews(ID3D12Device* device);
 
-	void BuildShadowPipline(ID3D12Device* device);
+	void BuildShadowPipline(GraphicsDevice* device);
 	void BuildFilterPipeline(ID3D12Device* device);
 
 	void BuildBlas(GraphicsDevice& device, AssetManager& assets);

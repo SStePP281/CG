@@ -14,7 +14,6 @@ public:
     }
 
     ShadowMode GetMode() const override { return ShadowMode::None; }
-    ShadowStage Stage() const override { return ShadowStage::AfterGeometry; }
     DescriptorRange LightingTable() const override { return _table; }
 
 private:

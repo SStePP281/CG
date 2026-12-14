@@ -105,7 +105,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp17</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir)..\..\DLSS\include;$(ProjectDir)..\..\ThirdParty\imgui;$(ProjectDir)..\..\ThirdParty\imgui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
@@ -224,6 +224,8 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="DLAA.h" />
     <ClInclude Include="Editor.h" />
     <ClInclude Include="FrameStats.h" />
+    <ClInclude Include="GeometrySettingsSection.h" />
+    <ClInclude Include="GeometryTechnique.h" />
     <ClInclude Include="GraphicsDevice.h" />
     <ClInclude Include="IEditorTool.h" />
     <ClInclude Include="Input.h" />
@@ -231,6 +233,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="Material.h" />
     <ClInclude Include="Mesh.h" />
     <ClInclude Include="MeshObject.h" />
+    <ClInclude Include="MeshShaderDrawer.h" />
     <ClInclude Include="Model.h" />
     <ClInclude Include="NoShadow.h" />
     <ClInclude Include="Octree.h" />
@@ -370,6 +373,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <Import Project="..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.targets" Condition="Exists('..\packages\Microsoft.Direct3D.D3D12.1.618.5\build\native\Microsoft.Direct3D.D3D12.targets')" />
     <Import Project="..\packages\AssimpCpp.5.0.1.6\build\native\AssimpCpp.targets" Condition="Exists('..\packages\AssimpCpp.5.0.1.6\build\native\AssimpCpp.targets')" />
     <Import Project="..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.targets" Condition="Exists('..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.targets')" />
+    <Import Project="..\packages\directxmesh_desktop_win10.2026.5.8.1\build\native\directxmesh_desktop_win10.targets" Condition="Exists('..\packages\directxmesh_desktop_win10.2026.5.8.1\build\native\directxmesh_desktop_win10.targets')" />
   </ImportGroup>
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
@@ -381,5 +385,6 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <Error Condition="!Exists('..\packages\AssimpCpp.5.0.1.6\build\native\AssimpCpp.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\AssimpCpp.5.0.1.6\build\native\AssimpCpp.targets'))" />
     <Error Condition="!Exists('..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.props'))" />
     <Error Condition="!Exists('..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Direct3D.DXC.1.9.2609.5\build\native\Microsoft.Direct3D.DXC.targets'))" />
+    <Error Condition="!Exists('..\packages\directxmesh_desktop_win10.2026.5.8.1\build\native\directxmesh_desktop_win10.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\directxmesh_desktop_win10.2026.5.8.1\build\native\directxmesh_desktop_win10.targets'))" />
   </Target>
 </Project>

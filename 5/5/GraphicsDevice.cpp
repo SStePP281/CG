@@ -1,5 +1,5 @@
 #include "GraphicsDevice.h"
-#include "ThrowIfFaild.h"
+
 #include <iostream>
 #include <cstring>
 #include <algorithm>
@@ -28,6 +28,9 @@ void GraphicsDevice::Initialize(HWND hwnd, Resolution size, DXGI_FORMAT backBuff
     CreateDescriptorAllocators();
     CreateSwapChain(hwnd, size);
     CreateBackBufferViews();
+
+    if (QueryRayTracingSupport()) { _supportedFeature |= FeatureSupportFlag::RayTracing; }
+    if (QueryMeshShaderPiplineSupport()) { _supportedFeature |= FeatureSupportFlag::MeshShaderPipline; }
 }
 
 void GraphicsDevice::CreateDevice()
@@ -108,7 +111,7 @@ void GraphicsDevice::CreateSwapChain(HWND hwnd, Resolution size)
     sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     sd.BufferCount = SWAPCHAIN_COUNT;
     sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    sd.Scaling = DXGI_SCALING_STRETCH;   // back buffer smaller than the window (fullscreen at lower resolution) is stretched to fit
+    sd.Scaling = DXGI_SCALING_STRETCH;
     sd.Flags = SwapChainFlags();
 
     ComPtr<IDXGISwapChain1> swapChain1;
@@ -262,4 +265,67 @@ void CALLBACK GraphicsDevice::OnDebugMessage(D3D12_MESSAGE_CATEGORY, D3D12_MESSA
     std::cerr << "D3D12 ERROR: " << description << std::endl;
 
     __debugbreak();
+}
+
+bool GraphicsDevice::QueryRayTracingSupport() const
+{
+    auto device5 = TryDevice<ID3D12Device5>();
+    if (!device5)
+    {
+        std::cerr << "[DXR] ID3D12Device5 not supporte!\n";
+        return false;
+    }
+
+    auto c4 = TryCommandList<ID3D12GraphicsCommandList4>();
+    if (!c4)
+    {
+        std::cerr << "[DXR] ID3D12GraphicsCommandList4 not supported!\n";
+        return false;
+    }
+
+    D3D12_FEATURE_DATA_D3D12_OPTIONS5 opt5 = {};
+    HRESULT hr = device5->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &opt5, sizeof(opt5));
+
+    if (FAILED(hr) || opt5.RaytracingTier < D3D12_RAYTRACING_TIER_1_0)
+    {
+        std::cerr << "DXR not supported. Error: " << static_cast<int>(hr) << '\n';
+        return false;
+    }
+
+    return true;
+}
+
+bool GraphicsDevice::QueryMeshShaderPiplineSupport() const
+{
+    auto device2 = TryDevice<ID3D12Device2>();
+    if (!device2)
+    {
+        std::cerr << "[MS] ID3D12Device2 not supported!\n";
+        return false;
+    }
+
+    auto cmdList6 = TryCommandList<ID3D12GraphicsCommandList6>();
+    if (!cmdList6)
+    {
+        std::cerr << "[MS] ID3D12GraphicsCommandList6 not supported!\n";
+        return false;
+    }
+
+    D3D12_FEATURE_DATA_D3D12_OPTIONS7 opt7 = {};
+    HRESULT hr = device2->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &opt7, sizeof(opt7));
+    if (FAILED(hr) || opt7.MeshShaderTier < D3D12_MESH_SHADER_TIER_1)
+    {
+        std::cerr << "[MS] Mesh shaders not supported. Error: " << static_cast<int>(hr) << '\n';
+        return false;
+    }
+
+    D3D12_FEATURE_DATA_SHADER_MODEL sm = { D3D_SHADER_MODEL_6_5 };
+    hr = device2->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &sm, sizeof(sm));
+    if (FAILED(hr) || sm.HighestShaderModel < D3D_SHADER_MODEL_6_5)
+    {
+        std::cerr << "[MS] Shader Model 6.5 not supported!\n";
+        return false;
+    }
+
+    return true;
 }

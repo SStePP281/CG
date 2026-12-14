@@ -97,6 +97,9 @@
     <Filter Include="Renderer\Shadow">
       <UniqueIdentifier>{bb9fff4e-c947-4699-93bc-b5754f07c99e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Renderer\Geometry">
+      <UniqueIdentifier>{7d97dd04-38b3-42bd-9ce9-53a5da860ccd}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp">
@@ -499,6 +502,16 @@
     <ClInclude Include="TAA.h" />
     <ClInclude Include="NoShadow.h">
       <Filter>Renderer\Shadow</Filter>
+    </ClInclude>
+    <ClInclude Include="TAA.h" />
+    <ClInclude Include="GeometrySettingsSection.h">
+      <Filter>Editor\Panels\Settings\Sections</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshShaderDrawer.h">
+      <Filter>Renderer\Geometry</Filter>
+    </ClInclude>
+    <ClInclude Include="GeometryTechnique.h">
+      <Filter>Renderer\Geometry</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

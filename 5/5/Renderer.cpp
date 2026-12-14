@@ -102,7 +102,7 @@ bool Renderer::Initialize()
 		config.RenderResolution = _render;
 		config.Settings = _renderSettings.Shadow;
 
-		_renderSettings.Shadow.RtAvailable = CanImplementRayTracing();
+		_renderSettings.Shadow.RtAvailable = _device->Supports(FeatureSupportFlag::RayTracing);
 		if (_renderSettings.Shadow.RtAvailable)
 		{
 			_rtShadow = std::make_unique<RayTracingShadow>(config, *_device, *_world, *_assets, *_gBuffer);
@@ -120,6 +120,16 @@ bool Renderer::Initialize()
 		_cascadeShadow = std::make_unique<CascadeShadow>(config, *_device, *_world, *_assets, [this](D3D12_GPU_VIRTUAL_ADDRESS cb) { DrawCascade(cb); });
 		
 		_currentShadow = GetShadowTechniqueByMode(_renderSettings.Shadow.Mode);
+	}
+
+	{
+		_renderSettings.Geometry.MeshShaderAvailable = _device->Supports(FeatureSupportFlag::MeshShaderPipline);
+		_renderSettings.Geometry.Mode = _renderSettings.Geometry.MeshShaderAvailable ? _renderSettings.Geometry.Mode : GeometryMode::Classic;
+
+		if (_renderSettings.Geometry.MeshShaderAvailable)
+		{
+
+		}
 	}
 
 	BuildRenderItems();
@@ -257,10 +267,6 @@ void Renderer::Draw(const GameTimer& gt)
 	ID3D12GraphicsCommandList* l = _device->CommandList();
 
 	const ShadowContext shadowCtx = MakeShadowContext();
-	const bool shadowBeforeGeometry = _currentShadow->Stage() == ShadowStage::BeforeGeometry;
-
-	// SHADOW (CASCADE)
-	if (shadowBeforeGeometry) { _currentShadow->Render(shadowCtx); }
 
 	//GEOMETRY PASS (GBuffer)
 
@@ -291,8 +297,8 @@ void Renderer::Draw(const GameTimer& gt)
 	
 	_velocityBuffer->TransitCurrentToRead(l);
 
-	//SHADOW (RT)
-	if (!shadowBeforeGeometry) { _currentShadow->Render(shadowCtx); }
+	//SHADOW
+	_currentShadow->Render(shadowCtx);
 
 	//LIGHTING PASS
 
@@ -1223,34 +1229,6 @@ std::array<const CD3DX12_STATIC_SAMPLER_DESC, 7> Renderer::GetStaticSamplers()
 		pointWrap, pointClamp,
 		linearWrap, linearClamp,
 		anisotropicWrap, anisotropicClamp, shadow };
-}
-
-bool Renderer::CanImplementRayTracing()
-{
-	ComPtr<ID3D12Device5> device5;
-	if (FAILED(_device->Device()->QueryInterface(IID_PPV_ARGS(&device5))))
-	{
-		std::cerr << "[DXR] ID3D12Device5 not supporte!\n";
-		return false;
-	}
-
-	ComPtr<ID3D12GraphicsCommandList4> cmdList4;
-	if (FAILED(_device->CommandList()->QueryInterface(IID_PPV_ARGS(&cmdList4))))
-	{
-		std::cerr << "[DXR] ID3D12GraphicsCommandList4 not supported!\n";
-		return false;
-	}
-
-	D3D12_FEATURE_DATA_D3D12_OPTIONS5 opt5 = {};
-	HRESULT hr = device5->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &opt5, sizeof(opt5));
-
-	if (FAILED(hr) || opt5.RaytracingTier < D3D12_RAYTRACING_TIER_1_0)
-	{
-		std::cerr << "DXR not supported. Error: " << static_cast<int>(hr) << '\n';
-		return false;
-	}
-
-	return true;
 }
 
 AntiAliasing* Renderer::GetAAByMode(AASettings::AAMode mode)

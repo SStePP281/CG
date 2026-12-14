@@ -150,8 +150,6 @@ private:
 private:
     std::array<const CD3DX12_STATIC_SAMPLER_DESC, 7> GetStaticSamplers();
 
-    bool CanImplementRayTracing();
-
     AntiAliasing* GetAAByMode(AASettings::AAMode mode);
     ShadowTechnique* GetShadowTechniqueByMode(ShadowMode mode);
 

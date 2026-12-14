@@ -21,7 +21,6 @@ public:
     CascadeShadow(ShadowConfig& config, GraphicsDevice& device, World& world, AssetManager& assets, CascadeDrawFn draw);
 
     ShadowMode GetMode() const override { return ShadowMode::CascadedShadowMap; }
-    ShadowStage Stage() const override { return ShadowStage::BeforeGeometry; }
 
     void OnConfigChanged(GraphicsDevice& device, const ShadowConfig& config) override;
     void Update(const ShadowContext& ctx) override;

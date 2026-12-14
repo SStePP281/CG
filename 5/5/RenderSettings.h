@@ -87,6 +87,38 @@ struct ShadowSettings
 	bool operator!=(const ShadowSettings& o) const { return !(*this == o); }
 };
 
+struct GeometrySettings
+{
+	enum class GeometryMode { Classic, MeshShader };
+
+	GeometryMode Mode = GeometryMode::Classic;
+	bool MeshShaderAvailable = false;
+
+	bool FrustumCulling = true;
+
+	bool MeshletFrustumCulling = true;
+	bool MeshletConeCulling = true;
+	bool DebugMeshletColors = false;
+
+	bool operator==(const GeometrySettings& other) const
+	{
+		if (Mode != other.Mode || FrustumCulling != other.FrustumCulling) { return false; }
+
+		switch (Mode)
+		{
+		case GeometryMode::Classic:
+			return true;
+		case GeometryMode::MeshShader:
+			return MeshletFrustumCulling == other.MeshletFrustumCulling && MeshletConeCulling == other.MeshletConeCulling && DebugMeshletColors == other.DebugMeshletColors;
+		}
+		return false;
+	}
+
+	bool operator!=(const GeometrySettings& other) const { return !(*this == other); }
+};
+
+using GeometryMode = GeometrySettings::GeometryMode;
+
 struct AASettings
 {
 	enum class AAMode { None, TAA, DLAA };
@@ -178,6 +210,8 @@ struct RenderSettings
 	AASettings AA;
 
 	ShadowSettings Shadow;
+	GeometrySettings Geometry;
+
 	ToneMapSettings ToneMap;
 	ColorGradingSettings ColorGrading;
 	ExposureSettings Exposure;
@@ -186,7 +220,7 @@ struct RenderSettings
 
 	bool operator==(const RenderSettings& other) const
 	{
-		return Shadow == other.Shadow && AA == other.AA;
+		return Shadow == other.Shadow && AA == other.AA && Geometry == other.Geometry;
 	}
 
 	bool operator!=(const RenderSettings& other) const

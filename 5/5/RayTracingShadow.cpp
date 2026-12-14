@@ -16,7 +16,7 @@ RayTracingShadow::RayTracingShadow(ShadowConfig& config, GraphicsDevice& device,
     BuildResources(device.Device());
     BuildViews(device.Device());
 
-    BuildShadowPipline(device.Device());
+    BuildShadowPipline(&device);
     BuildFilterPipeline(device.Device());
 }
 
@@ -117,15 +117,15 @@ void RayTracingShadow::BuildTlasAccelerationStructure(GraphicsDevice& device, D3
 
     if (instanceCount == 0) { return; }
 
+    auto d5 = device.Device<ID3D12Device5>();
+    auto c4 = device.CommandList<ID3D12GraphicsCommandList4>();
+
     D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS inputs = {};
     inputs.Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL;
     inputs.DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY;
     inputs.Flags = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PREFER_FAST_TRACE;
     inputs.NumDescs = instanceCount;
     inputs.InstanceDescs = instanceBufferAddress;
-
-    ComPtr<ID3D12Device5> d5;
-    ThrowIfFailed(device.Device()->QueryInterface(IID_PPV_ARGS(&d5)));
 
     D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO info = {};
     d5->GetRaytracingAccelerationStructurePrebuildInfo(&inputs, &info);
@@ -138,14 +138,12 @@ void RayTracingShadow::BuildTlasAccelerationStructure(GraphicsDevice& device, D3
     buildDesc.DestAccelerationStructureData = _tlas.Result->GetGPUVirtualAddress();
     buildDesc.ScratchAccelerationStructureData = scratch->GetGPUVirtualAddress();
 
-    ComPtr<ID3D12GraphicsCommandList4> cl;
-    ThrowIfFailed(device.CommandList()->QueryInterface(IID_PPV_ARGS(&cl)));
-    cl->BuildRaytracingAccelerationStructure(&buildDesc, 0, nullptr);
+    c4->BuildRaytracingAccelerationStructure(&buildDesc, 0, nullptr);
 
     D3D12_RESOURCE_BARRIER barrier = {};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_UAV;
     barrier.UAV.pResource = _tlas.Result.Get();
-    cl->ResourceBarrier(1, &barrier);
+    c4->ResourceBarrier(1, &barrier);
 
     device.Release().Push(std::move(scratch));
 }
@@ -154,11 +152,10 @@ void RayTracingShadow::Render(const ShadowContext& ctx)
 {
     if (!_hasLight || !_tlas.Result) { return; }
 
-    ComPtr<ID3D12GraphicsCommandList4> cl;
-    ThrowIfFailed(ctx.Device.CommandList()->QueryInterface(IID_PPV_ARGS(&cl)));
+    auto c4 = ctx.Device.CommandList<ID3D12GraphicsCommandList4>();
 
     ID3D12DescriptorHeap* heaps[] = { ctx.Device.Srv().Heap() };
-    cl->SetDescriptorHeaps(1, heaps);
+    c4->SetDescriptorHeaps(1, heaps);
 
     auto& depthTex = _gbuffer.Textures[(UINT)GBufferIndex::Depth];
     ID3D12Resource* depth = depthTex.Resource.Get();
@@ -170,7 +167,7 @@ void RayTracingShadow::Render(const ShadowContext& ctx)
     auto Tr = [&](ID3D12Resource* r, D3D12_RESOURCE_STATES from, D3D12_RESOURCE_STATES to)
         {
             auto b = CD3DX12_RESOURCE_BARRIER::Transition(r, from, to);
-            cl->ResourceBarrier(1, &b);
+            c4->ResourceBarrier(1, &b);
         };
 
     const auto UAV = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
@@ -179,12 +176,12 @@ void RayTracingShadow::Render(const ShadowContext& ctx)
     Tr(_mask[MASK_RAW].Get(), MASK_SRV_STATE, UAV);
     Tr(depth, DEPTH_SRV_STATE, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
 
-    cl->SetComputeRootSignature(_shadowRootSignature.Get());
-    cl->SetComputeRootShaderResourceView(0, _tlas.Result->GetGPUVirtualAddress());
-    cl->SetComputeRootDescriptorTable(1, depthSrv.Gpu());
-    cl->SetComputeRootDescriptorTable(2, _maskViews.Gpu(MaskUavIdx(MASK_RAW)));
-    cl->SetComputeRootConstantBufferView(3, passCb);
-    cl->SetComputeRootConstantBufferView(4, rtShadowCb);
+    c4->SetComputeRootSignature(_shadowRootSignature.Get());
+    c4->SetComputeRootShaderResourceView(0, _tlas.Result->GetGPUVirtualAddress());
+    c4->SetComputeRootDescriptorTable(1, depthSrv.Gpu());
+    c4->SetComputeRootDescriptorTable(2, _maskViews.Gpu(MaskUavIdx(MASK_RAW)));
+    c4->SetComputeRootConstantBufferView(3, passCb);
+    c4->SetComputeRootConstantBufferView(4, rtShadowCb);
 
     const D3D12_GPU_VIRTUAL_ADDRESS table = _shaderTable->GetGPUVirtualAddress();
 
@@ -201,8 +198,8 @@ void RayTracingShadow::Render(const ShadowContext& ctx)
     rays.Height = _renderRes.Height;
     rays.Depth = 1;
 
-    cl->SetPipelineState1(_shadowRtPso.Get());
-    cl->DispatchRays(&rays);
+    c4->SetPipelineState1(_shadowRtPso.Get());
+    c4->DispatchRays(&rays);
 
     Tr(_mask[MASK_RAW].Get(), UAV, MASK_SRV_STATE);
 
@@ -225,10 +222,10 @@ void RayTracingShadow::Render(const ShadowContext& ctx)
         fc.Width = _renderRes.Width;
         fc.Height = _renderRes.Height;
 
-        cl->SetComputeRootSignature(_filterRootSig.Get());
-        cl->SetComputeRootConstantBufferView(0, passCb);
-        cl->SetComputeRoot32BitConstants(1, 8, &fc, 0);
-        cl->SetComputeRootDescriptorTable(3, depthSrv.Gpu());
+        c4->SetComputeRootSignature(_filterRootSig.Get());
+        c4->SetComputeRootConstantBufferView(0, passCb);
+        c4->SetComputeRoot32BitConstants(1, 8, &fc, 0);
+        c4->SetComputeRootDescriptorTable(3, depthSrv.Gpu());
 
         const UINT gx = (_renderRes.Width + 7) / 8;
         const UINT gy = (_renderRes.Height + 7) / 8;
@@ -236,10 +233,10 @@ void RayTracingShadow::Render(const ShadowContext& ctx)
         auto Pass = [&](int pso, MaskId in, MaskId out)
             {
                 Tr(_mask[out].Get(), MASK_SRV_STATE, UAV);
-                cl->SetPipelineState(_filterPso[pso].Get());
-                cl->SetComputeRootDescriptorTable(2, _maskViews.Gpu(MaskSrvIdx(in)));
-                cl->SetComputeRootDescriptorTable(4, _maskViews.Gpu(MaskUavIdx(out)));
-                cl->Dispatch(gx, gy, 1);
+                c4->SetPipelineState(_filterPso[pso].Get());
+                c4->SetComputeRootDescriptorTable(2, _maskViews.Gpu(MaskSrvIdx(in)));
+                c4->SetComputeRootDescriptorTable(4, _maskViews.Gpu(MaskUavIdx(out)));
+                c4->Dispatch(gx, gy, 1);
                 Tr(_mask[out].Get(), UAV, MASK_SRV_STATE);
             };
 
@@ -254,11 +251,8 @@ void RayTracingShadow::Render(const ShadowContext& ctx)
 
 void RayTracingShadow::BuildBlas(GraphicsDevice& device, AssetManager& assetManager)
 {
-    ID3D12Device5* d5 = nullptr;
-    ThrowIfFailed(device.Device()->QueryInterface(IID_PPV_ARGS(&d5)));
-
-    ID3D12GraphicsCommandList4* cmdList4 = nullptr;
-    ThrowIfFailed(device.CommandList()->QueryInterface(IID_PPV_ARGS(&cmdList4)));
+    auto d5 = device.Device<ID3D12Device5>();
+    auto c4 = device.CommandList<ID3D12GraphicsCommandList4>();
 
     auto CreateBlas = [&](const MeshGeometry& mesh, uint32_t subIndex) -> std::unique_ptr<Blas>
         {
@@ -303,7 +297,7 @@ void RayTracingShadow::BuildBlas(GraphicsDevice& device, AssetManager& assetMana
             buildDesc.DestAccelerationStructureData = blas->Result->GetGPUVirtualAddress();
             buildDesc.ScratchAccelerationStructureData = scratch->GetGPUVirtualAddress();
 
-            cmdList4->BuildRaytracingAccelerationStructure(&buildDesc, 0, nullptr);
+            c4->BuildRaytracingAccelerationStructure(&buildDesc, 0, nullptr);
 
             device.Release().Push(std::move(scratch));
 
@@ -379,8 +373,10 @@ void RayTracingShadow::BuildViews(ID3D12Device* device)
     device->CreateShaderResourceView(_mask[MASK_RAW].Get(), &srv, _table.Cpu(0));
 }
 
-void RayTracingShadow::BuildShadowPipline(ID3D12Device* device)
+void RayTracingShadow::BuildShadowPipline(GraphicsDevice* device)
 {
+    auto d5 = device->Device<ID3D12Device5>();
+
     {
         CD3DX12_DESCRIPTOR_RANGE depthRange;
         depthRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1);   // t1
@@ -407,13 +403,10 @@ void RayTracingShadow::BuildShadowPipline(ID3D12Device* device)
         }
 
         ThrowIfFailed(hr);
-        ThrowIfFailed(device->CreateRootSignature(0, serializedRootSig->GetBufferPointer(), serializedRootSig->GetBufferSize(), IID_PPV_ARGS(&_shadowRootSignature)));
+        ThrowIfFailed(d5->CreateRootSignature(0, serializedRootSig->GetBufferPointer(), serializedRootSig->GetBufferSize(), IID_PPV_ARGS(&_shadowRootSignature)));
     }
 
     {
-        ComPtr<ID3D12Device5> device5;
-        ThrowIfFailed(device->QueryInterface(IID_PPV_ARGS(&device5)));
-
         ComPtr<IDxcBlob> lib = D3DUtil::CompileRtLibrary(LOCAL_PATH_W + L"Shaders/RayTracing/RtShadows.hlsl", LOCAL_PATH_W + L"Shaders");
 
         CD3DX12_STATE_OBJECT_DESC so(D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE);
@@ -436,7 +429,7 @@ void RayTracingShadow::BuildShadowPipline(ID3D12Device* device)
         hitGroup->SetHitGroupExport(L"ShadowHitGroup");
         hitGroup->SetHitGroupType(D3D12_HIT_GROUP_TYPE_TRIANGLES);
 
-        ThrowIfFailed(device5->CreateStateObject(so, IID_PPV_ARGS(&_shadowRtPso)));
+        ThrowIfFailed(d5->CreateStateObject(so, IID_PPV_ARGS(&_shadowRtPso)));
 
         ComPtr<ID3D12StateObjectProperties> props;
         ThrowIfFailed(_shadowRtPso.As(&props));
@@ -454,7 +447,7 @@ void RayTracingShadow::BuildShadowPipline(ID3D12Device* device)
         bd.SampleDesc.Count = 1;
         bd.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
-        ThrowIfFailed(device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &bd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&_shaderTable)));
+        ThrowIfFailed(d5->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &bd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&_shaderTable)));
 
         void* rayGenId = props->GetShaderIdentifier(L"ShadowRayGen");
         void* missId = props->GetShaderIdentifier(L"ShadowMiss");
