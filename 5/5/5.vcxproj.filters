@@ -103,6 +103,9 @@
     <Filter Include="Renderer\Geometry\Common">
       <UniqueIdentifier>{b58e7b82-8bcf-4261-a862-e1fe43639a59}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shaders\MeshShader">
+      <UniqueIdentifier>{369167a4-3b08-4fcb-a25e-21f91ff84bac}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp">
@@ -247,6 +250,9 @@
       <Filter>Renderer\Shadow</Filter>
     </ClCompile>
     <ClCompile Include="ClassicGeometry.cpp">
+      <Filter>Renderer\Geometry</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshShaderGeometry.cpp">
       <Filter>Renderer\Geometry</Filter>
     </ClCompile>
   </ItemGroup>
@@ -529,6 +535,7 @@
     <ClInclude Include="RenderItem.h">
       <Filter>Renderer\Geometry\Common</Filter>
     </ClInclude>
+    <ClInclude Include="TAA.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
@@ -540,6 +547,15 @@
     </None>
     <None Include="..\Shaders\RayTracing\RtShadowFilter.hlsl">
       <Filter>Shaders\RayTracing</Filter>
+    </None>
+    <None Include="..\Shaders\MeshShader\Meshlet.hlsli">
+      <Filter>Shaders\MeshShader</Filter>
+    </None>
+    <None Include="..\Shaders\MeshShader\GBufferMesh.hlsl">
+      <Filter>Shaders\MeshShader</Filter>
+    </None>
+    <None Include="..\Shaders\MeshShader\ShadowMesh.hlsl">
+      <Filter>Shaders\MeshShader</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

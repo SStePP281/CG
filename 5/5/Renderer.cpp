@@ -28,6 +28,7 @@
 
 #include "ClassicGeometry.h"
 #include "MeshShaderGeometry.h"
+
 #include "RenderItem.h"
 #include "StaticSamplers.h"
 
@@ -133,7 +134,7 @@ bool Renderer::Initialize()
 
 		if (_renderSettings.Geometry.MeshShaderAvailable)
 		{
-			//_meshGeometry = std::make_unique<MeshShaderGeometry>();
+			_meshGeometry = std::make_unique<MeshShaderGeometry>(*_device, *_assets, _frameStats, _renderSettings.Geometry);
 		}
 
 		_classicGeometry = std::make_unique<ClassicGeometry>(*_device, *_assets, _frameStats);
@@ -190,6 +191,12 @@ void Renderer::ApplySettings()
 		OnRenderResize();
 
 		_applied.AA = _renderSettings.AA;
+	}
+
+	if (_renderSettings.Geometry != _applied.Geometry)
+	{
+		_currentGeometry = GetGeometryTechniqueByMode(_renderSettings.Geometry.Mode);
+		_applied.Geometry = _renderSettings.Geometry;
 	}
 
 	const TerrainData* terrainData = _assets->GetTerrain(_world->Terrain());
@@ -463,6 +470,7 @@ void Renderer::UpdateMainPassCB(const GameTimer& gt)
 	XMStoreFloat4x4(&_mainPassCB.ViewProj, XMMatrixTranspose(viewProj));
 	XMStoreFloat4x4(&_mainPassCB.JitteredViewProj, XMMatrixTranspose(jitteredViewProj));
 	XMStoreFloat4x4(&_mainPassCB.InvViewProj, XMMatrixTranspose(invViewProj));
+	Camera::ExtractFrustumPlanes(viewProj, _mainPassCB.FrustumPlanes);
 
 	_mainPassCB.EyePosW = cam.Position;
 	_mainPassCB.RenderTargetSize = _render.ToFloat2();
@@ -598,8 +606,17 @@ void Renderer::UpdateInstanceData(const GameTimer& gt)
 		if (ri->ShadowInstanceCount > 0) { _shadowRitems.push_back(ri.get()); }
 		ri->Scratch.clear();
 	}
+	
+	if (_renderSettings.Geometry.FrustumCulling)
+	{
+		_world->QueryVisible(_camFrustum, _visibleObjects);
+	}
+	else
+	{
+		_visibleObjects.clear();
+		_world->ForEachObject([&](MeshHandle id, MeshObject&) { _visibleObjects.push_back(id); });
+	}
 
-	_world->QueryVisible(_camFrustum, _visibleObjects);
 	_frameStats.VisibleInstances = (UINT)_visibleObjects.size();
 	_frameStats.TotalInstances = (UINT)_world->ObjectCount();
 
@@ -846,8 +863,7 @@ void Renderer::BuildFrameResources()
 
 	for (UINT i = 0; i < GraphicsDevice::FRAME_COUNT; ++i)
 	{
-		_frameResources.push_back(std::make_unique<FrameResource>(_device->Device(), 1, AssetManager::MAX_MATERIALS,
-																						std::max<UINT>(1, (UINT)_world->Lights().size() + 1),
+		_frameResources.push_back(std::make_unique<FrameResource>(_device->Device(), 1, AssetManager::MAX_MATERIALS,																			std::max<UINT>(1, (UINT)_world->Lights().size() + 1),
 																						std::max<UINT>(1, dirLightCount) * CascadeShadow::CASCADE_COUNT));
 	}
 }
@@ -1012,7 +1028,7 @@ GeometryTechnique* Renderer::GetGeometryTechniqueByMode(GeometrySettings::Geomet
 	case GeometrySettings::GeometryMode::Classic:
 		return static_cast<ClassicGeometry*>(_classicGeometry.get());
 	case GeometrySettings::GeometryMode::MeshShader:
-		//return static_cast<MeshShaderGeometry*>(_meshGeometry.get());
+		return static_cast<MeshShaderGeometry*>(_meshGeometry.get());
 	default:
 		return nullptr;
 	}

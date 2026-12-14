@@ -6,6 +6,7 @@
 
 #include <iostream>
 #include <string> 
+#include <filesystem>
 
 ComPtr<ID3D12Resource> D3DUtil::CreateDefaultBuffer(ID3D12Device* device, ID3D12GraphicsCommandList* cmdList, const void* initData, UINT64 byteSize, ComPtr<ID3D12Resource>& uploadBuffer)
 {
@@ -69,7 +70,7 @@ ComPtr<ID3DBlob> D3DUtil::CompileShader(const std::wstring& filename, const D3D_
 	return byteCode;
 }
 
-ComPtr<IDxcBlob> D3DUtil::CompileRtLibrary(const std::wstring& path, const std::wstring& includeDir)
+ComPtr<IDxcBlob> D3DUtil::CompileDxc(const std::wstring& path, const wchar_t* entry, const wchar_t* target, const std::wstring& includeDir)
 {
 	ComPtr<IDxcUtils> utils;
 	ComPtr<IDxcCompiler3> compiler;
@@ -84,13 +85,22 @@ ComPtr<IDxcBlob> D3DUtil::CompileRtLibrary(const std::wstring& path, const std::
 	buf.Size = source->GetBufferSize();
 	buf.Encoding = DXC_CP_ACP;
 
-	LPCWSTR args[] = { L"-T", L"lib_6_3", L"-I", includeDir.c_str() };
+	const std::wstring fileDir = std::filesystem::path(path).parent_path().wstring();
+
+	std::vector<LPCWSTR> args =
+	{
+		path.c_str(),
+		L"-T", target,
+		L"-I", includeDir.c_str(),
+		L"-I", fileDir.c_str()
+	};
+	if (entry) { args.push_back(L"-E"); args.push_back(entry); }
 
 	ComPtr<IDxcIncludeHandler> includeHandler;
 	ThrowIfFailed(utils->CreateDefaultIncludeHandler(&includeHandler));
 
 	ComPtr<IDxcResult> result;
-	ThrowIfFailed(compiler->Compile(&buf, args, _countof(args), includeHandler.Get(), IID_PPV_ARGS(&result)));
+	ThrowIfFailed(compiler->Compile(&buf, args.data(), (UINT32)args.size(), includeHandler.Get(), IID_PPV_ARGS(&result)));
 
 	HRESULT status = S_OK;
 	result->GetStatus(&status);
@@ -98,8 +108,7 @@ ComPtr<IDxcBlob> D3DUtil::CompileRtLibrary(const std::wstring& path, const std::
 	{
 		ComPtr<IDxcBlobUtf8> errors;
 		result->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&errors), nullptr);
-		const char* msg = (errors && errors->GetStringLength()) ? errors->GetStringPointer()
-			: "DXC: shader compilation failed";
+		const char* msg = (errors && errors->GetStringLength()) ? errors->GetStringPointer() : "DXC: shader compilation failed";
 		OutputDebugStringA(msg);
 		throw std::runtime_error(msg);
 	}
@@ -107,4 +116,9 @@ ComPtr<IDxcBlob> D3DUtil::CompileRtLibrary(const std::wstring& path, const std::
 	ComPtr<IDxcBlob> object;
 	ThrowIfFailed(result->GetOutput(DXC_OUT_OBJECT, IID_PPV_ARGS(&object), nullptr));
 	return object;
+}
+
+ComPtr<IDxcBlob> D3DUtil::CompileRtLibrary(const std::wstring& path, const std::wstring& includeDir)
+{
+	return CompileDxc(path, nullptr, L"lib_6_3", includeDir);
 }

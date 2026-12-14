@@ -47,6 +47,8 @@ struct PassConstants
     int TerrainDebug = 0;
     int ViewMode = 0;
     int Pad = 0;
+
+    XMFLOAT4 FrustumPlanes[6];
 };
 
 struct TessellationConstant
@@ -89,7 +91,8 @@ struct ShadowConstant
     XMFLOAT4X4 ViewProj = MathHelper::Identity4x4();
     XMFLOAT4X4 ShadowTransform = MathHelper::Identity4x4();
     XMFLOAT4 Distances = { 50.0f, 200.0f, 1000.0f, 0.0f };
-    XMFLOAT4 Padding[7];
+    XMFLOAT4 FrustumPlanes[6];
+    XMFLOAT4 ToLight;
 };
 
 struct TerrainConstant

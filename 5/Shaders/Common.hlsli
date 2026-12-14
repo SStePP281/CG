@@ -29,6 +29,8 @@ cbuffer cbPass : register(b0)
     int TerrainDebug;
     int gViewMode;
     int Pad;
+    
+    float4 gFrustumPlanes[6];
 };
 
 #define VIEWMODE_LIT             0

@@ -160,6 +160,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="CascadeShadow.cpp" />
     <ClCompile Include="ClassicGeometry.cpp" />
+    <ClCompile Include="MeshShaderGeometry.cpp" />
     <ClCompile Include="RayTracingShadow.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="D3DUtil.cpp" />
@@ -197,6 +198,7 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Shaders\Atmosphere.hlsli" />
+    <None Include="..\Shaders\MeshShader\Meshlet.hlsli" />
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
@@ -368,6 +370,14 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Shaders\RayTracing\RtShadowFilter.hlsl">
+      <FileType>Document</FileType>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Shaders\MeshShader\GBufferMesh.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="..\Shaders\MeshShader\ShadowMesh.hlsl">
       <FileType>Document</FileType>
     </None>
   </ItemGroup>

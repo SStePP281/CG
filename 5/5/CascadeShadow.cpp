@@ -219,6 +219,8 @@ void CascadeShadow::Update(const ShadowContext& ctx)
         XMStoreFloat4x4(&sc.ViewProj, XMMatrixTranspose(lightViewProj));
         XMStoreFloat4x4(&sc.ShadowTransform, XMMatrixTranspose(XMMatrixMultiply(lightViewProj, T)));
         sc.Distances = { cascadeFars[0], cascadeFars[1], cascadeFars[2], 0.0f };
+        Camera::ExtractFrustumPlanes(lightViewProj, sc.FrustumPlanes);
+        XMStoreFloat4(&sc.ToLight, XMVectorSetW(XMVectorNegate(lightDir), 0.0f));
 
         cb->CopyData(cascade, sc);
     }

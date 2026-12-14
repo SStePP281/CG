@@ -29,6 +29,8 @@ public:
     static UINT CalcConstantBufferSize(UINT byteSize);
     
     static ComPtr<ID3DBlob> CompileShader(const std::wstring& filename, const D3D_SHADER_MACRO* defines, const std::string& entrypoint, const std::string& target);
+
+    static ComPtr<IDxcBlob> CompileDxc(const std::wstring& path, const wchar_t* entry, const wchar_t* target, const std::wstring& includeDir);
     static ComPtr<IDxcBlob> CompileRtLibrary(const std::wstring& path, const std::wstring& includeDir);
 };
 

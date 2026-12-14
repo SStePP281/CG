@@ -60,7 +60,7 @@ class CascadeShadow;
 class RayTracingShadow;
 
 class ClassicGeometry;
-//class MeshShaderGeometry;
+class MeshShaderGeometry;
 
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
@@ -196,7 +196,7 @@ private:
 
     GeometryTechnique* _currentGeometry = nullptr;
     std::unique_ptr<ClassicGeometry> _classicGeometry;
-    //std::unique_ptr<MeshShaderGeometry> _meshGeometry;
+    std::unique_ptr<MeshShaderGeometry> _meshGeometry;
 
 private:
     ViewFlags _view;

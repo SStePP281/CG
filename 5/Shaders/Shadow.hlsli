@@ -21,7 +21,8 @@ struct CascadeData
     float4x4 gLightViewProj;
     float4x4 gShadowTransform;
     float4 gDistances;
-    float4 padding[7];
+    float4 gFrustumPlanes[6];
+    float4 gToLight;
 };
 
 cbuffer cbShadow : register(b2)
