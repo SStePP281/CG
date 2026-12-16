@@ -6,11 +6,17 @@
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 
+#include <fstream>
 #include <filesystem>
 #include <iostream>
 #include <functional>
 #include <algorithm>
 #include <cctype>
+#include <cstring>
+#include <cstdlib>
+#include <cmath>
+#include <array>
+#include <unordered_map>
 
 #include <DirectXMesh.h>
 
@@ -199,7 +205,19 @@ ModelParse::MeshInfo ModelParse::LoadOBJ(const std::string& path)
 {
     MeshInfo meshInfo;
 
-    const aiScene* scene = aiImportFile(path.c_str(), aiProcessPreset_TargetRealtime_MaxQuality | aiProcess_Triangulate);
+
+    aiPropertyStore* props = aiCreatePropertyStore();
+    aiSetImportPropertyInteger(props, AI_CONFIG_PP_SBP_REMOVE, aiPrimitiveType_POINT | aiPrimitiveType_LINE);
+
+    const aiScene* scene = aiImportFileExWithProperties(path.c_str(), aiProcessPreset_TargetRealtime_MaxQuality | aiProcess_Triangulate, nullptr, props);
+
+    aiReleasePropertyStore(props);
+
+    if (!scene) 
+    {
+        std::cerr << "Assimp error: " << aiGetErrorString() << std::endl;
+        return meshInfo;
+    }
 
     meshInfo.MeshName = path;
     ParseNodeHelper(scene->mRootNode, scene, meshInfo);
@@ -244,6 +262,13 @@ MeshletBuffers MeshletBuilder::Build(GraphicsDevice& device, const ModelParse::M
     for (size_t i = 0; i < info.Submeshes.size(); ++i)
     {
         const ModelParse::SubmeshInfo& sm = info.Submeshes[i];
+
+        if (sm.IndexCount == 0 || sm.VertexCount == 0)
+        {
+            geo.Submeshes[i].MeshletOffset = (UINT)meshlets.size();
+            geo.Submeshes[i].MeshletCount = 0;
+            continue;
+        }
 
         positions.clear();
         positions.reserve(sm.VertexCount);

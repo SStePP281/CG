@@ -140,12 +140,15 @@ static void CreatePPS(World& world)
 
 void BuildDemoScene(World& world, AssetManager& assets)
 {
-    ModelHandle sponza = assets.LoadModel(LOCAL_PATH + "Models/Model.obj");
-    ModelHandle statue = assets.LoadModel(LOCAL_PATH + "Models/IBL_TEST.obj");
+   // ModelHandle sponza = assets.LoadModel(LOCAL_PATH + "Models/Model.obj");
+   // ModelHandle statue = assets.LoadModel(LOCAL_PATH + "Models/IBL_TEST.obj");
+	ModelHandle cloth = assets.LoadModel(LOCAL_PATH + "Models/Cloth.obj");
+
 	//ModelHandle lag = assets.LoadModel(LOCAL_PATH + "Models/A_LOT_OF_POLYGONS.obj");
 
-    world.Spawn(sponza);
-    world.Spawn(statue);
+	world.Spawn(cloth);
+    //world.Spawn(sponza);
+    //world.Spawn(statue);
 
 	/*const int n = 1;
 	const float space = 1.0f;

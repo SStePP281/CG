@@ -1,0 +1,1684 @@
+# MTL Exporter v1.0 by Seungwoo Oh at CLO - Virtual Fashion Inc.
+newmtl FABRIC_1_FRONT_3773453
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.490000 0.490000 0.490000
+Ns 83.552750
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl FABRIC_1_Copy_1_FRONT_3773483
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.490000 0.490000 0.490000
+Ns 83.552750
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material65864934
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material60640106
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material68520457
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material70002109
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material69438496
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material97945348
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl V2_Woven_Chambray_Oxford_1_FRONT_3773472
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl FABRIC_3_FRONT_3773492
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351855
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351868
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.800000 0.800000 0.800000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351835
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351835
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351835
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351835
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351835
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351835
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material7081052
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material7081052
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material7081052
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material7081052
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material7081052
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material7081052
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material301466
+Ka 0.038318 0.038318 0.038318
+Kd 0.122138 0.122138 0.122138
+Ks 0.480000 0.480000 0.480000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352068
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352066
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352068
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352066
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352066
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352068
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352066
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352068
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352066
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352068
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352066
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352068
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352068
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352066
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352068
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352066
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352066
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352068
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351964
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material351966
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material352168
+Ka 0.035293 0.035293 0.035293
+Kd 0.112495 0.112495 0.112495
+Ks 0.075000 0.075000 0.075000
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material65864947
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material65864963
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material65864953
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material65864955
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material65864958
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material65864960
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material65864945
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material65864945
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material60640119
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material60640135
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.450000 0.450000 0.450000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material60640125
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material60640127
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material60640130
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material60640132
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material60640117
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material60640117
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material68520441
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material68520444
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material68520447
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material68520449
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material68520452
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material68520468
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material68520468
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material70002122
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material70002125
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material70002138
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.045278 0.045278 0.045278
+Ns 9.999998
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material70002140
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.045278 0.045278 0.045278
+Ns 9.999998
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material70002133
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material70002120
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material70002120
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material69438509
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material69438525
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material69438515
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material69438517
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material69438520
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material69438507
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material69438507
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material97945361
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material97945377
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material97945367
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material97945369
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material97945372
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material97945359
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl Material97945359
+Ka 0.102853 0.102853 0.102853
+Kd 0.327843 0.327843 0.327843
+Ks 0.900000 0.900000 0.900000
+Ns 128.000000
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
+newmtl default
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.075 0.075 0.075
+Ns 28.763239
+illum 2
+map_Ka Cloth_Color.png
+map_Kd Cloth_Color.png
+map_bump Cloth_Normal.png
