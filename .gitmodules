@@ -1,5 +1,5 @@
 [submodule "DLSS"]
-	path = DLSS
+	path = ThirdParty/DLSS
 	url = https://github.com/NVIDIA/DLSS.git
 [submodule "ThirdParty/imgui"]
 	path = ThirdParty/imgui

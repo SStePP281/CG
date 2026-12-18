@@ -106,16 +106,16 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\..\DLSS\include;$(ProjectDir)..\..\ThirdParty\imgui;$(ProjectDir)..\..\ThirdParty\imgui\backends;$(ProjectDir)..\..\ThirdParty\rapidobj\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\ThirdParty\DLSS\include;$(ProjectDir)..\..\ThirdParty\imgui;$(ProjectDir)..\..\ThirdParty\imgui\backends;$(ProjectDir)..\..\ThirdParty\rapidobj\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>$(ProjectDir)..\..\DLSS\lib\Windows_x86_64\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\ThirdParty\DLSS\lib\Windows_x86_64\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>d3d12.lib;dxgi.lib;dxguid.lib;d3dcompiler.lib;nvsdk_ngx_d_dbg.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /Y /D "$(ProjectDir)..\..\DLSS\lib\Windows_x86_64\dev\nvngx_dlss.dll" "$(OutDir)"</Command>
+      <Command>xcopy /Y /D "$(ProjectDir)..\..\ThirdParty\DLSS\lib\Windows_x86_64\dev\nvngx_dlss.dll" "$(OutDir)"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -126,17 +126,17 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\..\DLSS\include;$(ProjectDir)..\..\ThirdParty\imgui;$(ProjectDir)..\..\ThirdParty\imgui\backends;$(ProjectDir)..\..\ThirdParty\rapidobj\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\ThirdParty\DLSS\include;$(ProjectDir)..\..\ThirdParty\imgui;$(ProjectDir)..\..\ThirdParty\imgui\backends;$(ProjectDir)..\..\ThirdParty\rapidobj\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>$(ProjectDir)..\..\DLSS\lib\Windows_x86_64\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\ThirdParty\DLSS\lib\Windows_x86_64\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>d3d12.lib;dxgi.lib;dxguid.lib;d3dcompiler.lib;nvsdk_ngx_d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /Y /D "$(ProjectDir)..\..\DLSS\lib\Windows_x86_64\rel\nvngx_dlss.dll" "$(OutDir)"
+      <Command>xcopy /Y /D "$(ProjectDir)..\..\ThirdParty\DLSS\lib\Windows_x86_64\rel\nvngx_dlss.dll" "$(OutDir)"
 xcopy /Y /D /E /I /Q "$(ProjectDir)..\Shaders" "$(OutDir)Shaders"
 xcopy /Y /D /E /I /Q "$(ProjectDir)..\HDRI" "$(OutDir)HDRI"
 xcopy /Y /D /E /I /Q "$(ProjectDir)..\Models" "$(OutDir)Models"
@@ -203,6 +203,29 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_defs.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_defs_dlssd.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_defs_dlssg.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_defs_vk.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_cuda.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_d3d.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssd.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssd_cuda.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssd_d3d.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssd_vk.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssg.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssg_d3d.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssg_vk.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_vk.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_loader.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_params.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_params_dlssd.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_params_dlssg.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_standalone_common.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_standalone_cuda.h" />
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_vk.h" />
     <ClInclude Include="..\..\ThirdParty\imgui\backends\imgui_impl_dx12.h" />
     <ClInclude Include="..\..\ThirdParty\imgui\backends\imgui_impl_win32.h" />
     <ClInclude Include="..\..\ThirdParty\imgui\imconfig.h" />
@@ -266,13 +289,11 @@ xcopy /Y /D /E /I /Q "$(ProjectDir)..\Textures" "$(OutDir)Textures"</Command>
     <ClInclude Include="RenderGUI.h" />
     <ClInclude Include="RenderSettings.h" />
     <ClInclude Include="SlotPool.h" />
-    <ClInclude Include="TAA.h" />
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="D3DUtil.h" />
     <ClInclude Include="FrameResource.h" />
     <ClInclude Include="GameTimer.h" />
     <ClInclude Include="GBuffer.h" />
-    <ClInclude Include="TAA.h" />
     <ClInclude Include="ModelParser.h" />
     <ClInclude Include="LunaDDSTextureLoader.h" />
     <ClInclude Include="MathHelper.h" />

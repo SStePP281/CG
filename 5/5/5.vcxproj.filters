@@ -115,6 +115,9 @@
     <Filter Include="Assets\Parser\Module\_Base">
       <UniqueIdentifier>{a58a64e8-1919-4706-8d5b-41fcb15f6277}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ThirdParty\DLSS">
+      <UniqueIdentifier>{30a7ba97-2905-4009-8d39-71bdf447ea77}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp">
@@ -395,9 +398,6 @@
     <ClInclude Include="NoAA.h">
       <Filter>Renderer\AntiAliasing</Filter>
     </ClInclude>
-    <ClInclude Include="TAA.h">
-      <Filter>Renderer\AntiAliasing</Filter>
-    </ClInclude>
     <ClInclude Include="DLAA.h">
       <Filter>Renderer\AntiAliasing</Filter>
     </ClInclude>
@@ -560,6 +560,75 @@
     </ClInclude>
     <ClInclude Include="..\..\ThirdParty\rapidobj\include\rapidobj\rapidobj.hpp">
       <Filter>ThirdParty</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_defs.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_defs_dlssd.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_defs_dlssg.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_defs_vk.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_cuda.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_d3d.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssd.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssd_cuda.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssd_d3d.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssd_vk.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssg.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssg_d3d.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_dlssg_vk.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_helpers_vk.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_loader.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_params.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_params_dlssd.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_params_dlssg.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_standalone_common.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_standalone_cuda.h">
+      <Filter>ThirdParty\DLSS</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ThirdParty\DLSS\include\nvsdk_ngx_vk.h">
+      <Filter>ThirdParty\DLSS</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
