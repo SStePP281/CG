@@ -12,7 +12,7 @@
 #include "Material.h"
 #include "TerrainData.h"
 #include "AtmosphereData.h"
-#include "ModelParse.h"
+#include "ModelParser.h"
 
 class AssetManager
 {
@@ -44,9 +44,9 @@ public:
     template<class F> void ForEachMaterial(F&& f) { _materials.ForEach(std::forward<F>(f)); }
 
 private:
-    void LoadTextures(const ModelParse::MeshInfo& meshData);
-    std::unordered_map<std::string, MaterialHandle> CreateMaterials(const ModelParse::MeshInfo& meshData);
-    std::unique_ptr<Model> CreateModel(const ModelParse::MeshInfo& meshData, const std::unordered_map<std::string, MaterialHandle>& matByName);
+    void LoadTextures(const MeshInfo& meshData);
+    std::unordered_map<std::string, MaterialHandle> CreateMaterials(const MeshInfo& meshData);
+    std::unique_ptr<Model> CreateModel(const MeshInfo& meshData, const std::unordered_map<std::string, MaterialHandle>& matByName);
 
     MaterialHandle AddMaterial(std::unique_ptr<Material> mat);
 

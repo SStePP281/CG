@@ -1,7 +1,31 @@
 #include "AssetManager.h"
 #include "D3DUtil.h"
 #include "PathManager.h"
+
 #include <cassert>
+#include <iostream>
+
+#include "ObjParserModule.h"
+
+
+#include <chrono>
+
+namespace
+{
+    struct ScopedTimer
+    {
+        const char* label;
+        std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+        explicit ScopedTimer(const char* l) : label(l) {}
+        ~ScopedTimer()
+        {
+            auto ms = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - t0).count();
+            std::cout << "[Timing] " << label << ": " << ms << " ms\n";
+        }
+    };
+}
+
 
 AssetManager::AssetManager(GraphicsDevice& device) : _device(device)
 {
@@ -11,6 +35,8 @@ AssetManager::AssetManager(GraphicsDevice& device) : _device(device)
     _defaultMaterial = AddMaterial(std::make_unique<Material>());
 
     _device.EndImmediate();
+
+    ModelParser::RegisterModule(std::make_unique<ObjParserModule>());
 }
 
 ModelHandle AssetManager::LoadModel(const std::string& path)
@@ -18,17 +44,29 @@ ModelHandle AssetManager::LoadModel(const std::string& path)
     ModelHandle existing = FindModel(path);
     if (existing.Valid()) { return existing; }
 
-    ModelParse::MeshInfo meshData = ModelParse::LoadOBJ(path);
+    ScopedTimer total("LoadModel total");
 
-    LoadTextures(meshData);
-    auto matByName = CreateMaterials(meshData);
+    MeshInfo meshData;
+    {
+        ScopedTimer t("ModelParser::LoadMesh");
+        if (!ModelParser::LoadMesh(path, meshData))
+        {
+            std::cerr << "[AssetManager] ERROR: failed to load model: " << path << "\n";
+            return ModelHandle();
+        }
+    }
 
-    std::unique_ptr<Model> model = CreateModel(meshData, matByName);
+    { ScopedTimer t("LoadTextures"); LoadTextures(meshData); }
+
+    std::unordered_map<std::string, MaterialHandle> matByName;
+    { ScopedTimer t("CreateMaterials"); matByName = CreateMaterials(meshData); }
+
+    std::unique_ptr<Model> model;
+    { ScopedTimer t("CreateModel"); model = CreateModel(meshData, matByName); }
     model->Name = path;
 
     ModelHandle h = _models.Add(std::move(model));
     _modelByPath[path] = h;
-
     return h;
 }
 
@@ -48,7 +86,7 @@ AtmosphereHandle AssetManager::LoadAtmosphere(const AtmosphereDesc& desc)
     return _atmosphere.Add(std::make_unique<AtmosphereData>(_device, *_textures, desc));
 }
 
-void AssetManager::LoadTextures(const ModelParse::MeshInfo& meshData)
+void AssetManager::LoadTextures(const MeshInfo& meshData)
 {
     for (const auto& [name, mi] : meshData.Materials)
     {
@@ -70,7 +108,7 @@ void AssetManager::LoadTextures(const ModelParse::MeshInfo& meshData)
     }
 }
 
-std::unordered_map<std::string, MaterialHandle> AssetManager::CreateMaterials(const ModelParse::MeshInfo& meshData)
+std::unordered_map<std::string, MaterialHandle> AssetManager::CreateMaterials(const MeshInfo& meshData)
 {
     std::unordered_map<std::string, MaterialHandle> result;
 
@@ -96,7 +134,7 @@ std::unordered_map<std::string, MaterialHandle> AssetManager::CreateMaterials(co
     return result;
 }
 
-std::unique_ptr<Model> AssetManager::CreateModel(const ModelParse::MeshInfo& meshData, const std::unordered_map<std::string, MaterialHandle>& matByName)
+std::unique_ptr<Model> AssetManager::CreateModel(const MeshInfo& meshData, const std::unordered_map<std::string, MaterialHandle>& matByName)
 {
     auto geo = std::make_unique<MeshGeometry>();
     geo->Name = meshData.MeshName;
@@ -131,9 +169,12 @@ std::unique_ptr<Model> AssetManager::CreateModel(const ModelParse::MeshInfo& mes
         geo->Submeshes.push_back(s);
     }
 
-    if (_device.Supports(FeatureSupportFlag::MeshShaderPipline))
     {
-        geo->Meshlets = MeshletBuilder::Build(_device, meshData, *geo);
+        ScopedTimer t("[MeshletBuilder]");
+        if (_device.Supports(FeatureSupportFlag::MeshShaderPipline))
+        {
+            geo->Meshlets = MeshletBuilder::Build(_device, meshData, *geo);
+        }
     }
 
     auto model = std::make_unique<Model>();

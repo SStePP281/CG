@@ -1,6 +1,4 @@
-﻿#define NOMINMAX
-
-#include "Renderer.h"
+﻿#include "Renderer.h"
 
 #include <cmath>
 #include <iostream>

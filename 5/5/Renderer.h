@@ -30,7 +30,6 @@
 #include "Texture.h"
 #include "LightObject.h"
 #include "ShaderTypes.h"
-#include "ModelParse.h"
 #include "GBuffer.h"
 #include "PostProcessRenderer.h"
 #include "TerrainRenderer.h"

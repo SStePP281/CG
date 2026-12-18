@@ -52,8 +52,8 @@ private:
 
 		if (ImGui::DragFloat3("Cascade Far", _s.CascadeSplits, 1.0f, 1.0f, 5000.0f))
 		{
-			_s.CascadeSplits[1] = max(_s.CascadeSplits[1], _s.CascadeSplits[0] + 1.0f);
-			_s.CascadeSplits[2] = max(_s.CascadeSplits[2], _s.CascadeSplits[1] + 1.0f);
+			_s.CascadeSplits[1] = std::max(_s.CascadeSplits[1], _s.CascadeSplits[0] + 1.0f);
+			_s.CascadeSplits[2] = std::max(_s.CascadeSplits[2], _s.CascadeSplits[1] + 1.0f);
 		}
 
 		ImGui::SliderFloat("Depth Bias", &_s.DepthBias, 0.0f, 0.01f, "%.4f");

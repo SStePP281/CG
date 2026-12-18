@@ -6,8 +6,6 @@
 #include <algorithm>
 #include "PathManager.h"
 
-#define NOMINMAX
-
 CascadeShadow::CascadeShadow(ShadowConfig& config, GraphicsDevice& device, World& world, AssetManager& assets, CascadeDrawFn draw) : _world(world), _assets(assets), _draw(std::move(draw)),
     _textureSize(config.Settings.ShadowTextureSize), _aspect((float)config.RenderResolution.Width / config.RenderResolution.Height)
 {
@@ -185,16 +183,16 @@ void CascadeShadow::Update(const ShadowContext& ctx)
         {
             XMVECTOR v = XMVector3TransformCoord(corners[i], lightView);
             float vx = XMVectorGetX(v), vy = XMVectorGetY(v), vz = XMVectorGetZ(v);
-            minX = min(minX, vx); maxX = max(maxX, vx);
-            minY = min(minY, vy); maxY = max(maxY, vy);
-            minZ = min(minZ, vz); maxZ = max(maxZ, vz);
+            minX = std::min(minX, vx); maxX = std::max(maxX, vx);
+            minY = std::min(minY, vy); maxY = std::max(maxY, vy);
+            minZ = std::min(minZ, vz); maxZ = std::max(maxZ, vz);
         }
 
         for (const XMFLOAT3& c : sceneCorners)
         {
             float vz = XMVectorGetZ(XMVector3TransformCoord(XMLoadFloat3(&c), lightView));
-            minZ = min(minZ, vz);
-            maxZ = max(maxZ, vz);
+            minZ = std::min(minZ, vz);
+            maxZ = std::max(maxZ, vz);
         }
 
         float worldTexelSizeX = (maxX - minX) / _textureSize;
